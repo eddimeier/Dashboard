@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="iPad Dashboard">
+  <meta name="theme-color" content="#0b0f19">
+  <title>iPad Dashboard</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #0b0f19;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    /* Hauptcontainer: volle Hoehe inkl. Statusleiste */
+    .app-shell {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 24px 16px 14px 16px;
+      background-color: #0b0f19;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+    }
+
+    /* Hauptbereich (Uhr/Wetter links, Kalender rechts) */
+    .main-grid {
+      -webkit-flex: 1 1 auto;
+      flex: 1 1 auto;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: row;
+      flex-direction: row;
+      min-height: 0;
+      margin-bottom: 12px;
+    }
+
+    .left-col {
+      width: 44%;
+      padding-right: 8px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+    }
+
+    .right-col {
+      width: 56%;
+      padding-left: 8px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+    }
+
+    /* Karten-Design */
+    .card {
+      background-color: #131b2e;
+      border: 1px solid #1e293b;
+      border-radius: 18px;
+      padding: 18px 20px;
+      position: relative;
+    }
+
+    /* Uhr-Karte */
+    .clock-card {
+      margin-bottom: 14px;
+      -webkit-flex: 0 0 auto;
+      flex: 0 0 auto;
+    }
+
+    .greeting-row {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      -webkit-align-items: center;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .greeting-text {
+      font-size: 15px;
+      font-weight: 600;
+      color: #38bdf8;
+      letter-spacing: 0.3px;
+    }
+
+    .kw-badge {
+      background-color: #1e293b;
+      color: #94a3b8;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    .time-display {
+      font-size: 74px;
+      font-weight: 700;
+      line-height: 1.05;
+      color: #ffffff;
+      letter-spacing: -2px;
+      font-variant-numeric: tabular-nums;
+      margin: 4px 0 8px 0;
+    }
+
+    .time-seconds {
+      font-size: 30px;
+      font-weight: 500;
+      color: #64748b;
+      letter-spacing: 0;
+      margin-left: 4px;
+    }
+
+    .date-display {
+      font-size: 20px;
+      font-weight: 500;
+      color: #cbd5e1;
+    }
+
+    /* Wetter-Karte */
+    .weather-card {
+      -webkit-flex: 1 1 auto;
+      flex: 1 1 auto;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      min-height: 0;
+    }
+
+    .weather-header {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+
+    .weather-city {
+      font-size: 17px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .weather-updated {
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .weather-main {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      margin: 8px 0;
+    }
+
+    .weather-icon {
+      font-size: 52px;
+      line-height: 1;
+      margin-right: 16px;
+    }
+
+    .weather-temp {
+      font-size: 48px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1;
+    }
+
+    .weather-desc {
+      font-size: 16px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+
+    .weather-details {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      background-color: #0f172a;
+      border-radius: 12px;
+      padding: 10px 14px;
+      border: 1px solid #1e293b;
+    }
+
+    .weather-detail-item {
+      text-align: center;
+      width: 33.3%;
+    }
+
+    .weather-detail-label {
+      font-size: 11px;
+      color: #64748b;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .weather-detail-val {
+      font-size: 15px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    /* Kalender-Karte rechts */
+    .calendar-card {
+      -webkit-flex: 1 1 auto;
+      flex: 1 1 auto;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .cal-header {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      -webkit-align-items: center;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .cal-month-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .cal-nav-group {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+
+    .btn-small {
+      background-color: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-left: 6px;
+    }
+
+    .btn-small:active {
+      background-color: #334155;
+    }
+
+    /* Kalendertabelle (100% iOS 12 kompatibel) */
+    .cal-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 4px;
+      table-layout: fixed;
+    }
+
+    .cal-table th {
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748b;
+      text-align: center;
+      padding-bottom: 4px;
+    }
+
+    .cal-table td {
+      height: 36px;
+      text-align: center;
+      vertical-align: middle;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #e2e8f0;
+      background-color: #0f172a;
+      cursor: pointer;
+      position: relative;
+      border: 1px solid transparent;
+    }
+
+    .cal-table td.other-month {
+      color: #475569;
+      background-color: #0b1120;
+    }
+
+    .cal-table td.weekend {
+      color: #94a3b8;
+    }
+
+    .cal-table td.holiday {
+      background-color: #2d1522;
+      color: #fda4af;
+      border-color: #881337;
+    }
+
+    .cal-table td.today {
+      background-color: #0284c7;
+      color: #ffffff;
+      font-weight: 700;
+      border-color: #38bdf8;
+    }
+
+    .cal-table td.selected {
+      border-color: #f8fafc;
+      box-shadow: inset 0 0 0 1px #f8fafc;
+    }
+
+    .cal-dot-row {
+      display: block;
+      height: 5px;
+      line-height: 5px;
+      margin-top: 1px;
+    }
+
+    .cal-dot {
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      margin: 0 1px;
+    }
+
+    /* Naechster Feiertag Banner */
+    .next-holiday-bar {
+      background-color: #1e1525;
+      border: 1px solid #4c1d3d;
+      border-radius: 10px;
+      padding: 7px 12px;
+      margin-top: 8px;
+      font-size: 13px;
+      color: #fbcfe8;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+
+    /* Terminbereich */
+    .events-section {
+      -webkit-flex: 1 1 auto;
+      flex: 1 1 auto;
+      margin-top: 10px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .events-header {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      -webkit-align-items: center;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .events-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .btn-add {
+      background-color: #0284c7;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .events-list {
+      -webkit-flex: 1 1 auto;
+      flex: 1 1 auto;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .event-item {
+      background-color: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 6px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+
+    .event-left {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+
+    .event-color-bar {
+      width: 4px;
+      height: 24px;
+      border-radius: 2px;
+      margin-right: 10px;
+    }
+
+    .event-time {
+      font-size: 13px;
+      font-weight: 700;
+      color: #38bdf8;
+      margin-right: 10px;
+    }
+
+    .event-text {
+      font-size: 14px;
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+
+    .badge-fl {
+      background-color: #881337;
+      color: #ffe4e6;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-left: 8px;
+    }
+
+    .btn-del {
+      background: transparent;
+      border: none;
+      color: #64748b;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+
+    .empty-events {
+      font-size: 13px;
+      color: #64748b;
+      padding: 10px 4px;
+    }
+
+    /* Untere Leiste: App-Buttons & Steuerung */
+    .bottom-bar {
+      -webkit-flex: 0 0 auto;
+      flex: 0 0 auto;
+      height: 54px;
+      background-color: #131b2e;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      padding: 0 12px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+
+    .app-launchers {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+
+    .app-btn {
+      display: -webkit-inline-flex;
+      display: inline-flex;
+      -webkit-align-items: center;
+      align-items: center;
+      text-decoration: none;
+      background-color: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 11px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      margin-right: 10px;
+      cursor: pointer;
+    }
+
+    .app-btn:active {
+      background-color: #0284c7;
+      border-color: #38bdf8;
+    }
+
+    .app-btn-icon {
+      margin-right: 7px;
+      font-size: 16px;
+    }
+
+    .controls-group {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+
+    .ctrl-btn {
+      background-color: #0f172a;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-left: 8px;
+      cursor: pointer;
+    }
+
+    /* Nachtmodus Dimmer Overlay */
+    .night-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0, 0, 0, 0.72);
+      z-index: 900;
+      cursor: pointer;
+    }
+
+    .night-hint {
+      position: absolute;
+      bottom: 24px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      color: #64748b;
+      font-size: 14px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(2, 6, 23, 0.85);
+      z-index: 1000;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .modal-box {
+      background-color: #131b2e;
+      border: 1px solid #334155;
+      border-radius: 18px;
+      max-width: 480px;
+      margin: 20px auto;
+      padding: 20px;
+    }
+
+    .modal-title {
+      font-size: 19px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #94a3b8;
+      margin-bottom: 5px;
+    }
+
+    .form-input {
+      width: 100%;
+      background-color: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #ffffff;
+      font-size: 15px;
+    }
+
+    .checkbox-row {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 14px;
+      color: #e2e8f0;
+    }
+
+    .checkbox-row input {
+      width: 18px;
+      height: 18px;
+      margin-right: 10px;
+    }
+
+    .modal-actions {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-justify-content: flex-end;
+      justify-content: flex-end;
+      margin-top: 16px;
+    }
+
+    .btn-cancel {
+      background-color: #1e293b;
+      color: #cbd5e1;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      margin-right: 8px;
+      cursor: pointer;
+    }
+
+    .btn-save {
+      background-color: #0284c7;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Hauptbereich -->
+    <div class="main-grid">
+      <!-- Linke Spalte: Uhr & Wetter -->
+      <div class="left-col">
+        <div class="card clock-card">
+          <div class="greeting-row">
+            <span class="greeting-text" id="greetingText">Willkommen</span>
+            <span class="kw-badge" id="kwBadge">KW --</span>
+          </div>
+          <div class="time-display">
+            <span id="clockMain">--:--</span><span class="time-seconds" id="clockSec">:--</span>
+          </div>
+          <div class="date-display" id="dateText">Lade Datum...</div>
+        </div>
+
+        <div class="card weather-card">
+          <div class="weather-header">
+            <span class="weather-city" id="weatherCity">Schruns</span>
+            <span class="weather-updated" id="weatherUpdated">Aktualisiere...</span>
+          </div>
+          <div class="weather-main">
+            <div class="weather-icon" id="weatherIcon">&#9925;</div>
+            <div>
+              <div class="weather-temp" id="weatherTemp">--&deg;</div>
+              <div class="weather-desc" id="weatherDesc">Wetterdaten werden geladen</div>
+            </div>
+          </div>
+          <div class="weather-details">
+            <div class="weather-detail-item">
+              <div class="weather-detail-label">Min / Max</div>
+              <div class="weather-detail-val" id="weatherMinMax">--&deg; / --&deg;</div>
+            </div>
+            <div class="weather-detail-item">
+              <div class="weather-detail-label">Wind</div>
+              <div class="weather-detail-val" id="weatherWind">-- km/h</div>
+            </div>
+            <div class="weather-detail-item">
+              <div class="weather-detail-label">Regenrisiko</div>
+              <div class="weather-detail-val" id="weatherRain">-- %</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rechte Spalte: Kalender & Termine -->
+      <div class="right-col">
+        <div class="card calendar-card">
+          <div class="cal-header">
+            <div class="cal-month-title" id="calMonthTitle">Monat Jahr</div>
+            <div class="cal-nav-group">
+              <button type="button" class="btn-small" id="btnPrevMonth">&lsaquo;</button>
+              <button type="button" class="btn-small" id="btnToday">Heute</button>
+              <button type="button" class="btn-small" id="btnNextMonth">&rsaquo;</button>
+            </div>
+          </div>
+
+          <table class="cal-table">
+            <thead>
+              <tr>
+                <th>Mo</th>
+                <th>Di</th>
+                <th>Mi</th>
+                <th>Do</th>
+                <th>Fr</th>
+                <th>Sa</th>
+                <th>So</th>
+              </tr>
+            </thead>
+            <tbody id="calBody"></tbody>
+          </table>
+
+          <div class="next-holiday-bar" id="nextHolidayBar">
+            <span>N&auml;chster Feiertag (FL):</span>
+            <strong id="nextHolidayText">Berechne...</strong>
+          </div>
+
+          <div class="events-section">
+            <div class="events-header">
+              <span class="events-title" id="selectedDateTitle">Termine</span>
+              <button type="button" class="btn-add" id="btnOpenAddEvent">+ Termin</button>
+            </div>
+            <div class="events-list" id="eventsList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Untere Leiste: App-Schnellstart & Einstellungen -->
+    <div class="bottom-bar">
+      <div class="app-launchers">
+        <a href="musiccast://" class="app-btn" id="linkMusicCast">
+          <span class="app-btn-icon">&#127925;</span>MusicCast
+        </a>
+        <a href="avcontroller://" class="app-btn" id="linkAvController">
+          <span class="app-btn-icon">&#127899;</span>AV Controller
+        </a>
+        <a href="radioat://" class="app-btn" id="linkRadioAt">
+          <span class="app-btn-icon">&#128251;</span>radio.at
+        </a>
+      </div>
+
+      <div class="controls-group">
+        <button type="button" class="ctrl-btn" id="btnNightDimmer">Nacht-Dimmer</button>
+        <button type="button" class="ctrl-btn" id="btnSettings">Einstellungen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nacht-Dimmer -->
+  <div class="night-overlay" id="nightOverlay">
+    <div class="night-hint">Tippen zum Aufhellen</div>
+  </div>
+
+  <!-- Modal: Neuer Termin -->
+  <div class="modal-backdrop" id="eventModal">
+    <div class="modal-box">
+      <div class="modal-title" id="eventModalTitle">Neuer Termin</div>
+      <div class="form-group">
+        <label class="form-label">Uhrzeit (optional, z. B. 14:30)</label>
+        <input type="text" class="form-input" id="inputEventTime" placeholder="14:30">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Beschreibung</label>
+        <input type="text" class="form-input" id="inputEventTitle" placeholder="Termin eingeben...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Farbe</label>
+        <select class="form-input" id="inputEventColor">
+          <option value="#38bdf8">Blau</option>
+          <option value="#34d399">Gr&uuml;n</option>
+          <option value="#fbbf24">Gelb</option>
+          <option value="#f472b6">Rosa</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" id="btnCancelEvent">Abbrechen</button>
+        <button type="button" class="btn-save" id="btnSaveEvent">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Einstellungen -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-box">
+      <div class="modal-title">Dashboard-Einstellungen</div>
+
+      <div class="form-group">
+        <label class="form-label">Wetter-Ort (z. B. Schruns, Vaduz, Feldkirch)</label>
+        <input type="text" class="form-input" id="setCity" value="Schruns">
+      </div>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="setShowSeconds" checked>
+        <label for="setShowSeconds">Sekunden bei der Uhrzeit anzeigen</label>
+      </div>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="setShowHolidaysFL" checked>
+        <label for="setShowHolidaysFL">Gesetzliche Feiertage Liechtenstein (FL) anzeigen</label>
+      </div>
+
+      <div class="form-group" style="margin-top: 12px;">
+        <label class="form-label">App-Link: MusicCast (URL-Scheme)</label>
+        <input type="text" class="form-input" id="setSchemeMusicCast" value="musiccast://">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">App-Link: AV Controller (URL-Scheme)</label>
+        <input type="text" class="form-input" id="setSchemeAvController" value="avcontroller://">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">App-Link: radio.at (URL-Scheme)</label>
+        <input type="text" class="form-input" id="setSchemeRadioAt" value="radioat://">
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" id="btnCancelSettings">Abbrechen</button>
+        <button type="button" class="btn-save" id="btnSaveSettings">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var WOCHENTAGE = [
+        "Sonntag", "Montag", "Dienstag", "Mittwoch",
+        "Donnerstag", "Freitag", "Samstag"
+      ];
+      var MONATE = [
+        "Januar", "Februar", "M\u00e4rz", "April", "Mai", "Juni",
+        "Juli", "August", "September", "Oktober", "November", "Dezember"
+      ];
+
+      var state = {
+        city: "Schruns",
+        lat: 47.0802,
+        lon: 9.9192,
+        showSeconds: true,
+        showHolidaysFL: true,
+        schemeMusicCast: "musiccast://",
+        schemeAvController: "avcontroller://",
+        schemeRadioAt: "radioat://",
+        viewYear: new Date().getFullYear(),
+        viewMonth: new Date().getMonth(),
+        selectedKey: "",
+        events: {}
+      };
+
+      function pad2(n) {
+        return n < 10 ? "0" + n : "" + n;
+      }
+
+      function makeDateKey(y, m, d) {
+        return y + "-" + pad2(m + 1) + "-" + pad2(d);
+      }
+
+      function loadSettings() {
+        try {
+          var raw = localStorage.getItem("ipad_dash_settings_v3");
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed.city) state.city = parsed.city;
+            if (typeof parsed.lat === "number") state.lat = parsed.lat;
+            if (typeof parsed.lon === "number") state.lon = parsed.lon;
+            if (typeof parsed.showSeconds === "boolean") state.showSeconds = parsed.showSeconds;
+            if (typeof parsed.showHolidaysFL === "boolean") state.showHolidaysFL = parsed.showHolidaysFL;
+            if (parsed.schemeMusicCast) state.schemeMusicCast = parsed.schemeMusicCast;
+            if (parsed.schemeAvController) state.schemeAvController = parsed.schemeAvController;
+            if (parsed.schemeRadioAt) state.schemeRadioAt = parsed.schemeRadioAt;
+          }
+          var evRaw = localStorage.getItem("ipad_dash_events_v3");
+          if (evRaw) {
+            state.events = JSON.parse(evRaw) || {};
+          }
+        } catch (e) {}
+      }
+
+      function saveSettings() {
+        try {
+          localStorage.setItem("ipad_dash_settings_v3", JSON.stringify({
+            city: state.city,
+            lat: state.lat,
+            lon: state.lon,
+            showSeconds: state.showSeconds,
+            showHolidaysFL: state.showHolidaysFL,
+            schemeMusicCast: state.schemeMusicCast,
+            schemeAvController: state.schemeAvController,
+            schemeRadioAt: state.schemeRadioAt
+          }));
+        } catch (e) {}
+      }
+
+      function saveEvents() {
+        try {
+          localStorage.setItem("ipad_dash_events_v3", JSON.stringify(state.events));
+        } catch (e) {}
+      }
+
+      function applyAppLinks() {
+        var elMc = document.getElementById("linkMusicCast");
+        var elAv = document.getElementById("linkAvController");
+        var elRa = document.getElementById("linkRadioAt");
+        if (elMc) elMc.setAttribute("href", state.schemeMusicCast);
+        if (elAv) elAv.setAttribute("href", state.schemeAvController);
+        if (elRa) elRa.setAttribute("href", state.schemeRadioAt);
+      }
+
+      /* Kalenderwoche nach ISO-8601 */
+      function getISOWeek(dateObj) {
+        var d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+        var dayNum = d.getUTCDay() || 7;
+        d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+        var yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+        return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+      }
+
+      /* Uhr & Datum aktualisieren */
+      function updateClock() {
+        var now = new Date();
+        var h = now.getHours();
+        var m = now.getMinutes();
+        var s = now.getSeconds();
+
+        var greeting = "Guten Abend";
+        if (h >= 5 && h < 11) greeting = "Guten Morgen";
+        else if (h >= 11 && h < 17) greeting = "Guten Tag";
+
+        var elGreet = document.getElementById("greetingText");
+        var elKw = document.getElementById("kwBadge");
+        var elMain = document.getElementById("clockMain");
+        var elSec = document.getElementById("clockSec");
+        var elDate = document.getElementById("dateText");
+
+        if (elGreet) elGreet.innerHTML = greeting;
+        if (elKw) elKw.innerHTML = "KW " + getISOWeek(now);
+        if (elMain) elMain.innerHTML = pad2(h) + ":" + pad2(m);
+        if (elSec) {
+          elSec.style.display = state.showSeconds ? "inline" : "none";
+          elSec.innerHTML = ":" + pad2(s);
+        }
+        if (elDate) {
+          var wName = WOCHENTAGE[now.getDay()];
+          var mName = MONATE[now.getMonth()];
+          elDate.innerHTML = wName + ", " + now.getDate() + ". " + mName + " " + now.getFullYear();
+        }
+      }
+
+      /* Ostersonntag berechnen (Gauss-Algorithmus) */
+      function getEasterSunday(year) {
+        var a = year % 19;
+        var b = Math.floor(year / 100);
+        var c = year % 100;
+        var d = Math.floor(b / 4);
+        var e = b % 4;
+        var f = Math.floor((b + 8) / 25);
+        var g = Math.floor((b - f + 1) / 3);
+        var h = (19 * a + b - d - g + 15) % 30;
+        var i = Math.floor(c / 4);
+        var k = c % 4;
+        var l = (32 + 2 * e + 2 * i - h - k) % 7;
+        var m = Math.floor((a + 11 * h + 22 * l) / 451);
+        var month = Math.floor((h + l - 7 * m + 114) / 31) - 1;
+        var day = ((h + l - 7 * m + 114) % 31) + 1;
+        return new Date(year, month, day);
+      }
+
+      function addDays(baseDate, days) {
+        var d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+        d.setDate(d.getDate() + days);
+        return d;
+      }
+
+      /* Gesetzliche Feiertage Fuerstentum Liechtenstein (FL) */
+      function getLiechtensteinHolidays(year) {
+        var map = {};
+        function reg(dateObj, name) {
+          var key = makeDateKey(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+          map[key] = name;
+        }
+
+        reg(new Date(year, 0, 1), "Neujahr");
+        reg(new Date(year, 0, 6), "Heilige Drei K\u00f6nige");
+        reg(new Date(year, 1, 2), "Mari\u00e4 Lichtmess");
+        reg(new Date(year, 2, 19), "Josefstag");
+
+        var easter = getEasterSunday(year);
+        reg(addDays(easter, -2), "Karfreitag");
+        reg(addDays(easter, 1), "Ostermontag");
+        reg(new Date(year, 4, 1), "Tag der Arbeit");
+        reg(addDays(easter, 39), "Christi Himmelfahrt");
+        reg(addDays(easter, 50), "Pfingstmontag");
+        reg(addDays(easter, 60), "Fronleichnam");
+
+        reg(new Date(year, 7, 15), "Staatsfeiertag (Mari\u00e4 Himmelfahrt)");
+        reg(new Date(year, 8, 8), "Mari\u00e4 Geburt");
+        reg(new Date(year, 10, 1), "Allerheiligen");
+        reg(new Date(year, 11, 8), "Mari\u00e4 Empf\u00e4ngnis");
+        reg(new Date(year, 11, 25), "Weihnachten");
+        reg(new Date(year, 11, 26), "Stephanstag");
+
+        return map;
+      }
+
+      function updateNextHolidayBanner() {
+        var bar = document.getElementById("nextHolidayBar");
+        var txt = document.getElementById("nextHolidayText");
+        if (!bar || !txt) return;
+
+        if (!state.showHolidaysFL) {
+          bar.style.display = "none";
+          return;
+        }
+        bar.style.display = "-webkit-flex";
+
+        var now = new Date();
+        var todayZero = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        var hThisYear = getLiechtensteinHolidays(now.getFullYear());
+        var hNextYear = getLiechtensteinHolidays(now.getFullYear() + 1);
+
+        var allKeys = [];
+        var k;
+        for (k in hThisYear) {
+          if (hThisYear.hasOwnProperty(k)) allKeys.push({ key: k, name: hThisYear[k] });
+        }
+        for (k in hNextYear) {
+          if (hNextYear.hasOwnProperty(k)) allKeys.push({ key: k, name: hNextYear[k] });
+        }
+
+        allKeys.sort(function (a, b) {
+          return a.key < b.key ? -1 : (a.key > b.key ? 1 : 0);
+        });
+
+        var found = null;
+        for (var i = 0; i < allKeys.length; i++) {
+          var parts = allKeys[i].key.split("-");
+          var dObj = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+          if (dObj >= todayZero) {
+            found = { date: dObj, name: allKeys[i].name };
+            break;
+          }
+        }
+
+        if (found) {
+          var label = found.date.getDate() + "." + (found.date.getMonth() + 1) + "." + found.date.getFullYear();
+          txt.innerHTML = found.name + " (" + label + ")";
+        } else {
+          txt.innerHTML = "-";
+        }
+      }
+
+      /* Kalender rendern */
+      function renderCalendar() {
+        var titleEl = document.getElementById("calMonthTitle");
+        var bodyEl = document.getElementById("calBody");
+        if (!titleEl || !bodyEl) return;
+
+        titleEl.innerHTML = MONATE[state.viewMonth] + " " + state.viewYear;
+
+        var firstDay = new Date(state.viewYear, state.viewMonth, 1);
+        var startWeekday = (firstDay.getDay() + 6) % 7; // Mo = 0 .. So = 6
+        var daysInMonth = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
+        var daysInPrevMonth = new Date(state.viewYear, state.viewMonth, 0).getDate();
+
+        var now = new Date();
+        var todayKey = makeDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+
+        var holidays = state.showHolidaysFL ? getLiechtensteinHolidays(state.viewYear) : {};
+
+        var html = "";
+        var dayCounter = 1;
+        var nextMonthDay = 1;
+
+        for (var row = 0; row < 6; row++) {
+          html += "<tr>";
+          for (var col = 0; col < 7; col++) {
+            var cellIndex = row * 7 + col;
+            var dNum, mNum, yNum, isOther = false;
+
+            if (cellIndex < startWeekday) {
+              dNum = daysInPrevMonth - (startWeekday - cellIndex - 1);
+              mNum = state.viewMonth - 1;
+              yNum = state.viewYear;
+              if (mNum < 0) { mNum = 11; yNum--; }
+              isOther = true;
+            } else if (dayCounter <= daysInMonth) {
+              dNum = dayCounter++;
+              mNum = state.viewMonth;
+              yNum = state.viewYear;
+            } else {
+              dNum = nextMonthDay++;
+              mNum = state.viewMonth + 1;
+              yNum = state.viewYear;
+              if (mNum > 11) { mNum = 0; yNum++; }
+              isOther = true;
+            }
+
+            var cellKey = makeDateKey(yNum, mNum, dNum);
+            var cellHolidays = isOther && state.showHolidaysFL ? getLiechtensteinHolidays(yNum) : holidays;
+            var isHoliday = !!cellHolidays[cellKey];
+            var dayEvents = state.events[cellKey] || [];
+
+            var classes = [];
+            if (isOther) classes.push("other-month");
+            if (col >= 5) classes.push("weekend");
+            if (isHoliday) classes.push("holiday");
+            if (cellKey === todayKey) classes.push("today");
+            if (cellKey === state.selectedKey) classes.push("selected");
+
+            var dots = "";
+            if (isHoliday) {
+              dots += '<span class="cal-dot" style="background-color:#fb7185;"></span>';
+            }
+            for (var eIdx = 0; eIdx < dayEvents.length && eIdx < 3; eIdx++) {
+              dots += '<span class="cal-dot" style="background-color:' + (dayEvents[eIdx].color || "#38bdf8") + ';"></span>';
+            }
+
+            html += '<td class="' + classes.join(" ") + '" data-key="' + cellKey + '">' +
+              dNum + '<span class="cal-dot-row">' + dots + '</span></td>';
+          }
+          html += "</tr>";
+          if (dayCounter > daysInMonth && row >= 4) break;
+        }
+
+        bodyEl.innerHTML = html;
+
+        var cells = bodyEl.getElementsByTagName("td");
+        for (var i = 0; i < cells.length; i++) {
+          cells[i].onclick = function () {
+            state.selectedKey = this.getAttribute("data-key");
+            renderCalendar();
+            renderEventsForSelected();
+          };
+        }
+      }
+
+      /* Termine fuer gewaehlten Tag anzeigen */
+      function renderEventsForSelected() {
+        var titleEl = document.getElementById("selectedDateTitle");
+        var listEl = document.getElementById("eventsList");
+        if (!titleEl || !listEl || !state.selectedKey) return;
+
+        var parts = state.selectedKey.split("-");
+        var y = parseInt(parts[0], 10);
+        var m = parseInt(parts[1], 10) - 1;
+        var d = parseInt(parts[2], 10);
+        var dObj = new Date(y, m, d);
+
+        titleEl.innerHTML = "Termine: " + WOCHENTAGE[dObj.getDay()] + ", " + d + ". " + MONATE[m];
+
+        var html = "";
+        if (state.showHolidaysFL) {
+          var hMap = getLiechtensteinHolidays(y);
+          if (hMap[state.selectedKey]) {
+            html += '<div class="event-item" style="border-color:#881337;">' +
+              '<div class="event-left">' +
+              '<div class="event-color-bar" style="background-color:#fb7185;"></div>' +
+              '<span class="event-text">' + hMap[state.selectedKey] + '</span>' +
+              '<span class="badge-fl">Feiertag (FL)</span>' +
+              '</div></div>';
+          }
+        }
+
+        var list = state.events[state.selectedKey] || [];
+        for (var i = 0; i < list.length; i++) {
+          var ev = list[i];
+          html += '<div class="event-item">' +
+            '<div class="event-left">' +
+            '<div class="event-color-bar" style="background-color:' + (ev.color || "#38bdf8") + ';"></div>' +
+            (ev.time ? '<span class="event-time">' + ev.time + '</span>' : '') +
+            '<span class="event-text">' + ev.title + '</span>' +
+            '</div>' +
+            '<button type="button" class="btn-del" data-idx="' + i + '">&times;</button>' +
+            '</div>';
+        }
+
+        if (!html) {
+          html = '<div class="empty-events">Keine Termine f&uuml;r diesen Tag eingetragen.</div>';
+        }
+
+        listEl.innerHTML = html;
+
+        var delBtns = listEl.getElementsByClassName("btn-del");
+        for (var j = 0; j < delBtns.length; j++) {
+          delBtns[j].onclick = function () {
+            var idx = parseInt(this.getAttribute("data-idx"), 10);
+            state.events[state.selectedKey].splice(idx, 1);
+            saveEvents();
+            renderCalendar();
+            renderEventsForSelected();
+          };
+        }
+      }
+
+      /* Wetter-Text & Symbol */
+      function getWeatherInfo(code) {
+        if (code === 0) return { icon: "&#9728;&#65039;", text: "Klarer Himmel" };
+        if (code === 1 || code === 2) return { icon: "&#127780;&#65039;", text: "Leicht bew\u00f6lkt" };
+        if (code === 3) return { icon: "&#9729;&#65039;", text: "Bedeckt" };
+        if (code === 45 || code === 48) return { icon: "&#127787;&#65039;", text: "Nebel" };
+        if (code >= 51 && code <= 67) return { icon: "&#127783;&#65039;", text: "Regen" };
+        if (code >= 71 && code <= 77) return { icon: "&#127784;&#65039;", text: "Schneefall" };
+        if (code >= 80 && code <= 82) return { icon: "&#127782;&#65039;", text: "Regenschauer" };
+        if (code >= 85 && code <= 86) return { icon: "&#10052;&#65039;", text: "Schneeschauer" };
+        if (code >= 95) return { icon: "&#9928;&#65039;", text: "Gewitter" };
+        return { icon: "&#9925;", text: "Wechselhaft" };
+      }
+
+      /* Wetter abrufen (XMLHttpRequest fuer altes Safari) */
+      function fetchWeather() {
+        var cityEl = document.getElementById("weatherCity");
+        if (cityEl) cityEl.innerHTML = state.city;
+
+        var url = "https://api.open-meteo.com/v1/forecast?latitude=" + state.lat +
+          "&longitude=" + state.lon +
+          "&current_weather=true&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto";
+
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", url, true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState === 4 && xhr.status === 200) {
+            try {
+              var data = JSON.parse(xhr.responseText);
+              var cw = data.current_weather;
+              var daily = data.daily;
+              var info = getWeatherInfo(cw.weathercode);
+
+              document.getElementById("weatherIcon").innerHTML = info.icon;
+              document.getElementById("weatherTemp").innerHTML = Math.round(cw.temperature) + "&deg;";
+              document.getElementById("weatherDesc").innerHTML = info.text;
+              document.getElementById("weatherWind").innerHTML = Math.round(cw.windspeed) + " km/h";
+
+              if (daily && daily.temperature_2m_min && daily.temperature_2m_max) {
+                var minT = Math.round(daily.temperature_2m_min[0]);
+                var maxT = Math.round(daily.temperature_2m_max[0]);
+                document.getElementById("weatherMinMax").innerHTML = minT + "&deg; / " + maxT + "&deg;";
+              }
+              if (daily && daily.precipitation_probability_max) {
+                document.getElementById("weatherRain").innerHTML = daily.precipitation_probability_max[0] + " %";
+              }
+
+              var now = new Date();
+              document.getElementById("weatherUpdated").innerHTML =
+                "Stand " + pad2(now.getHours()) + ":" + pad2(now.getMinutes());
+            } catch (e) {}
+          }
+        };
+        xhr.send();
+      }
+
+      /* Ort per Geocoding suchen */
+      function searchCityAndSave(cityName, callback) {
+        var url = "https://geocoding-api.open-meteo.com/v1/search?name=" +
+          encodeURIComponent(cityName) + "&count=1&language=de&format=json";
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", url, true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState === 4) {
+            if (xhr.status === 200) {
+              try {
+                var res = JSON.parse(xhr.responseText);
+                if (res.results && res.results.length > 0) {
+                  state.city = res.results[0].name;
+                  state.lat = res.results[0].latitude;
+                  state.lon = res.results[0].longitude;
+                }
+              } catch (e) {}
+            }
+            callback();
+          }
+        };
+        xhr.send();
+      }
+
+      function bindUIEvents() {
+        document.getElementById("btnPrevMonth").onclick = function () {
+          state.viewMonth--;
+          if (state.viewMonth < 0) {
+            state.viewMonth = 11;
+            state.viewYear--;
+          }
+          renderCalendar();
+        };
+
+        document.getElementById("btnNextMonth").onclick = function () {
+          state.viewMonth++;
+          if (state.viewMonth > 11) {
+            state.viewMonth = 0;
+            state.viewYear++;
+          }
+          renderCalendar();
+        };
+
+        document.getElementById("btnToday").onclick = function () {
+          var now = new Date();
+          state.viewYear = now.getFullYear();
+          state.viewMonth = now.getMonth();
+          state.selectedKey = makeDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+          renderCalendar();
+          renderEventsForSelected();
+        };
+
+        /* Termin Modal */
+        document.getElementById("btnOpenAddEvent").onclick = function () {
+          document.getElementById("inputEventTime").value = "";
+          document.getElementById("inputEventTitle").value = "";
+          document.getElementById("eventModal").style.display = "block";
+        };
+
+        document.getElementById("btnCancelEvent").onclick = function () {
+          document.getElementById("eventModal").style.display = "none";
+        };
+
+        document.getElementById("btnSaveEvent").onclick = function () {
+          var titleVal = document.getElementById("inputEventTitle").value.replace(/^\s+|\s+$/g, "");
+          var timeVal = document.getElementById("inputEventTime").value.replace(/^\s+|\s+$/g, "");
+          var colorVal = document.getElementById("inputEventColor").value;
+
+          if (!titleVal) return;
+          if (!state.events[state.selectedKey]) {
+            state.events[state.selectedKey] = [];
+          }
+          state.events[state.selectedKey].push({
+            time: timeVal,
+            title: titleVal,
+            color: colorVal
+          });
+          saveEvents();
+          document.getElementById("eventModal").style.display = "none";
+          renderCalendar();
+          renderEventsForSelected();
+        };
+
+        /* Nacht-Dimmer */
+        document.getElementById("btnNightDimmer").onclick = function () {
+          document.getElementById("nightOverlay").style.display = "block";
+        };
+        document.getElementById("nightOverlay").onclick = function () {
+          document.getElementById("nightOverlay").style.display = "none";
+        };
+
+        /* Einstellungen Modal */
+        document.getElementById("btnSettings").onclick = function () {
+          document.getElementById("setCity").value = state.city;
+          document.getElementById("setShowSeconds").checked = state.showSeconds;
+          document.getElementById("setShowHolidaysFL").checked = state.showHolidaysFL;
+          document.getElementById("setSchemeMusicCast").value = state.schemeMusicCast;
+          document.getElementById("setSchemeAvController").value = state.schemeAvController;
+          document.getElementById("setSchemeRadioAt").value = state.schemeRadioAt;
+          document.getElementById("settingsModal").style.display = "block";
+        };
+
+        document.getElementById("btnCancelSettings").onclick = function () {
+          document.getElementById("settingsModal").style.display = "none";
+        };
+
+        document.getElementById("btnSaveSettings").onclick = function () {
+          var newCity = document.getElementById("setCity").value.replace(/^\s+|\s+$/g, "");
+          state.showSeconds = document.getElementById("setShowSeconds").checked;
+          state.showHolidaysFL = document.getElementById("setShowHolidaysFL").checked;
+          state.schemeMusicCast = document.getElementById("setSchemeMusicCast").value.replace(/^\s+|\s+$/g, "") || "musiccast://";
+          state.schemeAvController = document.getElementById("setSchemeAvController").value.replace(/^\s+|\s+$/g, "") || "avcontroller://";
+          state.schemeRadioAt = document.getElementById("setSchemeRadioAt").value.replace(/^\s+|\s+$/g, "") || "radioat://";
+
+          applyAppLinks();
+          updateClock();
+          updateNextHolidayBanner();
+          renderCalendar();
+          renderEventsForSelected();
+
+          if (newCity && newCity !== state.city) {
+            searchCityAndSave(newCity, function () {
+              saveSettings();
+              fetchWeather();
+              document.getElementById("settingsModal").style.display = "none";
+            });
+          } else {
+            saveSettings();
+            document.getElementById("settingsModal").style.display = "none";
+          }
+        };
+      }
+
+      function init() {
+        loadSettings();
+        var now = new Date();
+        state.selectedKey = makeDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+
+        applyAppLinks();
+        bindUIEvents();
+        updateClock();
+        updateNextHolidayBanner();
+        renderCalendar();
+        renderEventsForSelected();
+        fetchWeather();
+
+        setInterval(updateClock, 1000);
+        setInterval(fetchWeather, 900000);
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+      window.onload = init;
+    })();
+  </script>
+</body>
+</html>
