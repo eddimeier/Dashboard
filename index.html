@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=1024, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="iPad Dashboard">
@@ -26,79 +26,80 @@
       -webkit-text-size-adjust: 100%;
     }
 
-    /* Hauptcontainer: volle Hoehe inkl. Statusleiste */
+    /* Gesamtes Display: 1024 x 768 Querformat */
     .app-shell {
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
       bottom: 0;
-      padding: 24px 16px 14px 16px;
+      padding: 22px 12px 12px 12px;
       background-color: #0b0f19;
-      display: -webkit-flex;
       display: flex;
-      -webkit-flex-direction: column;
       flex-direction: column;
     }
 
-    /* Hauptbereich (Uhr/Wetter links, Kalender rechts) */
-    .main-grid {
-      -webkit-flex: 1 1 auto;
-      flex: 1 1 auto;
-      display: -webkit-flex;
-      display: flex;
-      -webkit-flex-direction: row;
-      flex-direction: row;
+    /* Obere Haelfte: Uhr + Datum */
+    .top-half {
+      flex: 1 1 0;
       min-height: 0;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
-    .left-col {
-      width: 44%;
-      padding-right: 8px;
-      display: -webkit-flex;
+    /* Untere Haelfte: Kalender (2/3) + Wetter/Apps (1/3) */
+    .bottom-half {
+      flex: 1 1 0;
+      min-height: 0;
       display: flex;
-      -webkit-flex-direction: column;
-      flex-direction: column;
+      flex-direction: row;
     }
 
-    .right-col {
-      width: 56%;
-      padding-left: 8px;
-      display: -webkit-flex;
+    .bottom-left {
+      width: 66.666%;
+      padding-right: 5px;
       display: flex;
-      -webkit-flex-direction: column;
       flex-direction: column;
+      min-height: 0;
     }
 
-    /* Karten-Design */
+    .bottom-right {
+      width: 33.333%;
+      padding-left: 5px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
     .card {
       background-color: #131b2e;
       border: 1px solid #1e293b;
       border-radius: 18px;
-      padding: 18px 20px;
+      padding: 12px 14px;
       position: relative;
     }
 
-    /* Uhr-Karte */
+    /* ---------- Uhr ---------- */
     .clock-card {
-      margin-bottom: 14px;
-      -webkit-flex: 0 0 auto;
-      flex: 0 0 auto;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
     }
 
-    .greeting-row {
-      display: -webkit-flex;
+    .clock-top {
+      position: absolute;
+      top: 14px;
+      left: 18px;
+      right: 18px;
       display: flex;
-      -webkit-justify-content: space-between;
       justify-content: space-between;
-      -webkit-align-items: center;
       align-items: center;
-      margin-bottom: 6px;
     }
 
     .greeting-text {
-      font-size: 15px;
+      font-size: 20px;
       font-weight: 600;
       color: #38bdf8;
       letter-spacing: 0.3px;
@@ -107,156 +108,77 @@
     .kw-badge {
       background-color: #1e293b;
       color: #94a3b8;
-      font-size: 13px;
+      font-size: 16px;
       font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 8px;
+      padding: 5px 12px;
+      border-radius: 9px;
     }
 
     .time-display {
-      font-size: 74px;
+      font-size: 190px;
       font-weight: 700;
-      line-height: 1.05;
+      line-height: 1;
       color: #ffffff;
-      letter-spacing: -2px;
+      letter-spacing: -6px;
       font-variant-numeric: tabular-nums;
-      margin: 4px 0 8px 0;
+      margin-top: 10px;
     }
 
     .time-seconds {
-      font-size: 30px;
+      font-size: 64px;
       font-weight: 500;
       color: #64748b;
       letter-spacing: 0;
-      margin-left: 4px;
+      margin-left: 8px;
     }
 
     .date-display {
-      font-size: 20px;
+      font-size: 34px;
       font-weight: 500;
       color: #cbd5e1;
+      margin-top: 6px;
     }
 
-    /* Wetter-Karte */
-    .weather-card {
-      -webkit-flex: 1 1 auto;
+    /* ---------- Kalender ---------- */
+    .calendar-card {
       flex: 1 1 auto;
-      display: -webkit-flex;
+      min-height: 0;
       display: flex;
-      -webkit-flex-direction: column;
+      flex-direction: row;
+    }
+
+    .cal-left {
+      width: 58%;
+      padding-right: 10px;
+      display: flex;
       flex-direction: column;
-      -webkit-justify-content: space-between;
-      justify-content: space-between;
       min-height: 0;
     }
 
-    .weather-header {
-      display: -webkit-flex;
+    .cal-right {
+      width: 42%;
+      padding-left: 12px;
+      border-left: 1px solid #1e293b;
       display: flex;
-      -webkit-justify-content: space-between;
-      justify-content: space-between;
-      -webkit-align-items: center;
-      align-items: center;
-    }
-
-    .weather-city {
-      font-size: 17px;
-      font-weight: 700;
-      color: #f8fafc;
-    }
-
-    .weather-updated {
-      font-size: 12px;
-      color: #64748b;
-    }
-
-    .weather-main {
-      display: -webkit-flex;
-      display: flex;
-      -webkit-align-items: center;
-      align-items: center;
-      margin: 8px 0;
-    }
-
-    .weather-icon {
-      font-size: 52px;
-      line-height: 1;
-      margin-right: 16px;
-    }
-
-    .weather-temp {
-      font-size: 48px;
-      font-weight: 700;
-      color: #ffffff;
-      line-height: 1;
-    }
-
-    .weather-desc {
-      font-size: 16px;
-      color: #94a3b8;
-      margin-top: 4px;
-    }
-
-    .weather-details {
-      display: -webkit-flex;
-      display: flex;
-      -webkit-justify-content: space-between;
-      justify-content: space-between;
-      background-color: #0f172a;
-      border-radius: 12px;
-      padding: 10px 14px;
-      border: 1px solid #1e293b;
-    }
-
-    .weather-detail-item {
-      text-align: center;
-      width: 33.3%;
-    }
-
-    .weather-detail-label {
-      font-size: 11px;
-      color: #64748b;
-      text-transform: uppercase;
-      margin-bottom: 2px;
-    }
-
-    .weather-detail-val {
-      font-size: 15px;
-      font-weight: 600;
-      color: #e2e8f0;
-    }
-
-    /* Kalender-Karte rechts */
-    .calendar-card {
-      -webkit-flex: 1 1 auto;
-      flex: 1 1 auto;
-      display: -webkit-flex;
-      display: flex;
-      -webkit-flex-direction: column;
       flex-direction: column;
       min-height: 0;
     }
 
     .cal-header {
-      display: -webkit-flex;
       display: flex;
-      -webkit-justify-content: space-between;
       justify-content: space-between;
-      -webkit-align-items: center;
       align-items: center;
-      margin-bottom: 10px;
+      margin-bottom: 4px;
     }
 
     .cal-month-title {
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 700;
       color: #ffffff;
     }
 
     .cal-nav-group {
-      display: -webkit-flex;
       display: flex;
-      -webkit-align-items: center;
       align-items: center;
     }
 
@@ -265,40 +187,40 @@
       color: #e2e8f0;
       border: 1px solid #334155;
       border-radius: 8px;
-      padding: 6px 12px;
+      padding: 4px 10px;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      margin-left: 6px;
+      margin-left: 5px;
     }
 
     .btn-small:active {
       background-color: #334155;
     }
 
-    /* Kalendertabelle (100% iOS 12 kompatibel) */
     .cal-table {
       width: 100%;
       border-collapse: separate;
-      border-spacing: 4px;
+      border-spacing: 3px;
       table-layout: fixed;
     }
 
     .cal-table th {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       color: #64748b;
       text-align: center;
-      padding-bottom: 4px;
+      padding-bottom: 2px;
     }
 
     .cal-table td {
-      height: 36px;
+      height: 31px;
       text-align: center;
       vertical-align: middle;
-      border-radius: 10px;
-      font-size: 15px;
+      border-radius: 8px;
+      font-size: 14px;
       font-weight: 600;
+      line-height: 1.1;
       color: #e2e8f0;
       background-color: #0f172a;
       cursor: pointer;
@@ -348,49 +270,32 @@
       margin: 0 1px;
     }
 
-    /* Naechster Feiertag Banner */
     .next-holiday-bar {
       background-color: #1e1525;
       border: 1px solid #4c1d3d;
       border-radius: 10px;
-      padding: 7px 12px;
-      margin-top: 8px;
-      font-size: 13px;
+      padding: 5px 10px;
+      margin-top: 4px;
+      font-size: 12px;
       color: #fbcfe8;
-      display: -webkit-flex;
       display: flex;
-      -webkit-justify-content: space-between;
       justify-content: space-between;
-      -webkit-align-items: center;
       align-items: center;
     }
 
-    /* Terminbereich */
-    .events-section {
-      -webkit-flex: 1 1 auto;
-      flex: 1 1 auto;
-      margin-top: 10px;
-      display: -webkit-flex;
-      display: flex;
-      -webkit-flex-direction: column;
-      flex-direction: column;
-      min-height: 0;
-    }
-
+    /* Termine (rechts im Kalender-Bereich) */
     .events-header {
-      display: -webkit-flex;
       display: flex;
-      -webkit-justify-content: space-between;
       justify-content: space-between;
-      -webkit-align-items: center;
       align-items: center;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
 
     .events-title {
       font-size: 14px;
       font-weight: 700;
       color: #cbd5e1;
+      padding-right: 6px;
     }
 
     .btn-add {
@@ -398,15 +303,16 @@
       color: #ffffff;
       border: none;
       border-radius: 8px;
-      padding: 5px 11px;
+      padding: 6px 11px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
 
     .events-list {
-      -webkit-flex: 1 1 auto;
       flex: 1 1 auto;
+      min-height: 0;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
     }
@@ -415,35 +321,32 @@
       background-color: #0f172a;
       border: 1px solid #1e293b;
       border-radius: 10px;
-      padding: 8px 12px;
+      padding: 7px 10px;
       margin-bottom: 6px;
-      display: -webkit-flex;
       display: flex;
-      -webkit-justify-content: space-between;
       justify-content: space-between;
-      -webkit-align-items: center;
       align-items: center;
     }
 
     .event-left {
-      display: -webkit-flex;
       display: flex;
-      -webkit-align-items: center;
       align-items: center;
+      min-width: 0;
     }
 
     .event-color-bar {
       width: 4px;
       height: 24px;
       border-radius: 2px;
-      margin-right: 10px;
+      margin-right: 9px;
+      flex: 0 0 auto;
     }
 
     .event-time {
       font-size: 13px;
       font-weight: 700;
       color: #38bdf8;
-      margin-right: 10px;
+      margin-right: 9px;
     }
 
     .event-text {
@@ -460,63 +363,130 @@
       padding: 2px 7px;
       border-radius: 6px;
       margin-left: 8px;
+      white-space: nowrap;
     }
 
     .btn-del {
       background: transparent;
       border: none;
       color: #64748b;
-      font-size: 16px;
+      font-size: 20px;
       font-weight: 700;
-      padding: 2px 6px;
+      padding: 2px 8px;
       cursor: pointer;
     }
 
     .empty-events {
       font-size: 13px;
       color: #64748b;
-      padding: 10px 4px;
+      padding: 8px 2px;
     }
 
-    /* Untere Leiste: App-Buttons & Steuerung */
-    .bottom-bar {
-      -webkit-flex: 0 0 auto;
-      flex: 0 0 auto;
-      height: 54px;
-      background-color: #131b2e;
-      border: 1px solid #1e293b;
-      border-radius: 16px;
-      padding: 0 12px;
-      display: -webkit-flex;
+    /* ---------- Wetter ---------- */
+    .weather-card {
+      flex: 1 1 auto;
+      min-height: 0;
+      margin-bottom: 10px;
       display: flex;
-      -webkit-justify-content: space-between;
+      flex-direction: column;
       justify-content: space-between;
-      -webkit-align-items: center;
+    }
+
+    .weather-header {
+      display: flex;
+      justify-content: space-between;
       align-items: center;
+    }
+
+    .weather-city {
+      font-size: 16px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .weather-updated {
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    .weather-main {
+      display: flex;
+      align-items: center;
+    }
+
+    .weather-icon {
+      font-size: 44px;
+      line-height: 1;
+      margin-right: 12px;
+    }
+
+    .weather-temp {
+      font-size: 40px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1;
+    }
+
+    .weather-desc {
+      font-size: 14px;
+      color: #94a3b8;
+      margin-top: 3px;
+    }
+
+    .weather-details {
+      display: flex;
+      justify-content: space-between;
+      background-color: #0f172a;
+      border-radius: 12px;
+      padding: 7px 6px;
+      border: 1px solid #1e293b;
+    }
+
+    .weather-detail-item {
+      text-align: center;
+      width: 33.3%;
+    }
+
+    .weather-detail-label {
+      font-size: 10px;
+      color: #64748b;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .weather-detail-val {
+      font-size: 14px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    /* ---------- Apps + Steuerung ---------- */
+    .apps-card {
+      flex: 0 0 auto;
+      padding: 10px 10px 8px 10px;
     }
 
     .app-launchers {
-      display: -webkit-flex;
       display: flex;
-      -webkit-align-items: center;
-      align-items: center;
+      justify-content: space-between;
     }
 
     .app-btn {
-      display: -webkit-inline-flex;
-      display: inline-flex;
-      -webkit-align-items: center;
+      display: flex;
+      flex-direction: column;
       align-items: center;
+      justify-content: center;
+      width: 31.5%;
       text-decoration: none;
       background-color: #1e293b;
       color: #f8fafc;
       border: 1px solid #334155;
-      border-radius: 11px;
-      padding: 8px 14px;
-      font-size: 14px;
+      border-radius: 12px;
+      padding: 9px 2px 7px 2px;
+      font-size: 12px;
       font-weight: 700;
-      margin-right: 10px;
       cursor: pointer;
+      text-align: center;
     }
 
     .app-btn:active {
@@ -525,30 +495,30 @@
     }
 
     .app-btn-icon {
-      margin-right: 7px;
-      font-size: 16px;
+      font-size: 26px;
+      line-height: 1.1;
+      margin-bottom: 4px;
     }
 
     .controls-group {
-      display: -webkit-flex;
       display: flex;
-      -webkit-align-items: center;
-      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
     }
 
     .ctrl-btn {
+      width: 48.5%;
       background-color: #0f172a;
       color: #cbd5e1;
       border: 1px solid #334155;
       border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 13px;
+      padding: 7px 4px;
+      font-size: 12px;
       font-weight: 600;
-      margin-left: 8px;
       cursor: pointer;
     }
 
-    /* Nachtmodus Dimmer Overlay */
+    /* Nachtmodus */
     .night-overlay {
       display: none;
       position: fixed;
@@ -590,7 +560,7 @@
       border: 1px solid #334155;
       border-radius: 18px;
       max-width: 480px;
-      margin: 20px auto;
+      margin: 10px auto;
       padding: 20px;
     }
 
@@ -624,9 +594,7 @@
     }
 
     .checkbox-row {
-      display: -webkit-flex;
       display: flex;
-      -webkit-align-items: center;
       align-items: center;
       margin-bottom: 10px;
       font-size: 14px;
@@ -640,9 +608,7 @@
     }
 
     .modal-actions {
-      display: -webkit-flex;
       display: flex;
-      -webkit-justify-content: flex-end;
       justify-content: flex-end;
       margin-top: 16px;
     }
@@ -674,21 +640,72 @@
 <body>
 
   <div class="app-shell">
-    <!-- Hauptbereich -->
-    <div class="main-grid">
-      <!-- Linke Spalte: Uhr & Wetter -->
-      <div class="left-col">
-        <div class="card clock-card">
-          <div class="greeting-row">
-            <span class="greeting-text" id="greetingText">Willkommen</span>
-            <span class="kw-badge" id="kwBadge">KW --</span>
-          </div>
-          <div class="time-display">
-            <span id="clockMain">--:--</span><span class="time-seconds" id="clockSec">:--</span>
-          </div>
-          <div class="date-display" id="dateText">Lade Datum...</div>
-        </div>
 
+    <!-- OBERE HAELFTE: Uhr und Datum -->
+    <div class="top-half">
+      <div class="card clock-card">
+        <div class="clock-top">
+          <span class="greeting-text" id="greetingText">Willkommen</span>
+          <span class="kw-badge" id="kwBadge">KW --</span>
+        </div>
+        <div class="time-display">
+          <span id="clockMain">--:--</span><span class="time-seconds" id="clockSec">:--</span>
+        </div>
+        <div class="date-display" id="dateText">Lade Datum...</div>
+      </div>
+    </div>
+
+    <!-- UNTERE HAELFTE -->
+    <div class="bottom-half">
+
+      <!-- Links: 2/3 Kalender (+ Termine) -->
+      <div class="bottom-left">
+        <div class="card calendar-card">
+
+          <div class="cal-left">
+            <div class="cal-header">
+              <div class="cal-month-title" id="calMonthTitle">Monat Jahr</div>
+              <div class="cal-nav-group">
+                <button type="button" class="btn-small" id="btnPrevMonth">&lsaquo;</button>
+                <button type="button" class="btn-small" id="btnToday">Heute</button>
+                <button type="button" class="btn-small" id="btnNextMonth">&rsaquo;</button>
+              </div>
+            </div>
+
+            <table class="cal-table">
+              <thead>
+                <tr>
+                  <th>Mo</th>
+                  <th>Di</th>
+                  <th>Mi</th>
+                  <th>Do</th>
+                  <th>Fr</th>
+                  <th>Sa</th>
+                  <th>So</th>
+                </tr>
+              </thead>
+              <tbody id="calBody"></tbody>
+            </table>
+
+            <div class="next-holiday-bar" id="nextHolidayBar">
+              <span>N&auml;chster Feiertag (FL):</span>
+              <strong id="nextHolidayText">Berechne...</strong>
+            </div>
+          </div>
+
+          <div class="cal-right">
+            <div class="events-header">
+              <span class="events-title" id="selectedDateTitle">Termine</span>
+              <button type="button" class="btn-add" id="btnOpenAddEvent">+ Termin</button>
+            </div>
+            <div class="events-list" id="eventsList"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Rechts: 1/3 Wetter + 3 Apps -->
+      <div class="bottom-right">
         <div class="card weather-card">
           <div class="weather-header">
             <span class="weather-city" id="weatherCity">Schruns</span>
@@ -711,74 +728,31 @@
               <div class="weather-detail-val" id="weatherWind">-- km/h</div>
             </div>
             <div class="weather-detail-item">
-              <div class="weather-detail-label">Regenrisiko</div>
+              <div class="weather-detail-label">Regen</div>
               <div class="weather-detail-val" id="weatherRain">-- %</div>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- Rechte Spalte: Kalender & Termine -->
-      <div class="right-col">
-        <div class="card calendar-card">
-          <div class="cal-header">
-            <div class="cal-month-title" id="calMonthTitle">Monat Jahr</div>
-            <div class="cal-nav-group">
-              <button type="button" class="btn-small" id="btnPrevMonth">&lsaquo;</button>
-              <button type="button" class="btn-small" id="btnToday">Heute</button>
-              <button type="button" class="btn-small" id="btnNextMonth">&rsaquo;</button>
-            </div>
+        <div class="card apps-card">
+          <div class="app-launchers">
+            <a href="musiccast://" class="app-btn" id="linkMusicCast">
+              <span class="app-btn-icon">&#127925;</span>MusicCast
+            </a>
+            <a href="avcontroller://" class="app-btn" id="linkAvController">
+              <span class="app-btn-icon">&#127899;</span>AV Controller
+            </a>
+            <a href="radioat://" class="app-btn" id="linkRadioAt">
+              <span class="app-btn-icon">&#128251;</span>radio.at
+            </a>
           </div>
-
-          <table class="cal-table">
-            <thead>
-              <tr>
-                <th>Mo</th>
-                <th>Di</th>
-                <th>Mi</th>
-                <th>Do</th>
-                <th>Fr</th>
-                <th>Sa</th>
-                <th>So</th>
-              </tr>
-            </thead>
-            <tbody id="calBody"></tbody>
-          </table>
-
-          <div class="next-holiday-bar" id="nextHolidayBar">
-            <span>N&auml;chster Feiertag (FL):</span>
-            <strong id="nextHolidayText">Berechne...</strong>
-          </div>
-
-          <div class="events-section">
-            <div class="events-header">
-              <span class="events-title" id="selectedDateTitle">Termine</span>
-              <button type="button" class="btn-add" id="btnOpenAddEvent">+ Termin</button>
-            </div>
-            <div class="events-list" id="eventsList"></div>
+          <div class="controls-group">
+            <button type="button" class="ctrl-btn" id="btnNightDimmer">Nacht-Dimmer</button>
+            <button type="button" class="ctrl-btn" id="btnSettings">Einstellungen</button>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- Untere Leiste: App-Schnellstart & Einstellungen -->
-    <div class="bottom-bar">
-      <div class="app-launchers">
-        <a href="musiccast://" class="app-btn" id="linkMusicCast">
-          <span class="app-btn-icon">&#127925;</span>MusicCast
-        </a>
-        <a href="avcontroller://" class="app-btn" id="linkAvController">
-          <span class="app-btn-icon">&#127899;</span>AV Controller
-        </a>
-        <a href="radioat://" class="app-btn" id="linkRadioAt">
-          <span class="app-btn-icon">&#128251;</span>radio.at
-        </a>
-      </div>
-
-      <div class="controls-group">
-        <button type="button" class="ctrl-btn" id="btnNightDimmer">Nacht-Dimmer</button>
-        <button type="button" class="ctrl-btn" id="btnSettings">Einstellungen</button>
-      </div>
     </div>
   </div>
 
@@ -867,6 +841,8 @@
         "Januar", "Februar", "M\u00e4rz", "April", "Mai", "Juni",
         "Juli", "August", "September", "Oktober", "November", "Dezember"
       ];
+
+      var initDone = false;
 
       var state = {
         city: "Schruns",
@@ -1047,7 +1023,7 @@
           bar.style.display = "none";
           return;
         }
-        bar.style.display = "-webkit-flex";
+        bar.style.display = "flex";
 
         var now = new Date();
         var todayZero = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1182,7 +1158,7 @@
         var d = parseInt(parts[2], 10);
         var dObj = new Date(y, m, d);
 
-        titleEl.innerHTML = "Termine: " + WOCHENTAGE[dObj.getDay()] + ", " + d + ". " + MONATE[m];
+        titleEl.innerHTML = WOCHENTAGE[dObj.getDay()].substring(0, 2) + ", " + d + ". " + MONATE[m];
 
         var html = "";
         if (state.showHolidaysFL) {
@@ -1192,7 +1168,7 @@
               '<div class="event-left">' +
               '<div class="event-color-bar" style="background-color:#fb7185;"></div>' +
               '<span class="event-text">' + hMap[state.selectedKey] + '</span>' +
-              '<span class="badge-fl">Feiertag (FL)</span>' +
+              '<span class="badge-fl">FL</span>' +
               '</div></div>';
           }
         }
@@ -1211,7 +1187,7 @@
         }
 
         if (!html) {
-          html = '<div class="empty-events">Keine Termine f&uuml;r diesen Tag eingetragen.</div>';
+          html = '<div class="empty-events">Keine Termine f&uuml;r diesen Tag.</div>';
         }
 
         listEl.innerHTML = html;
@@ -1418,6 +1394,9 @@
       }
 
       function init() {
+        if (initDone) return;
+        initDone = true;
+
         loadSettings();
         var now = new Date();
         state.selectedKey = makeDateKey(now.getFullYear(), now.getMonth(), now.getDate());
