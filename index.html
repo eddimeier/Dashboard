@@ -114,29 +114,59 @@
       border-radius: 9px;
     }
 
+    .clock-main {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      margin-top: 22px;
+    }
+
     .time-display {
-      font-size: 190px;
+      font-size: 210px;
       font-weight: 700;
       line-height: 1;
       color: #ffffff;
-      letter-spacing: -6px;
+      letter-spacing: -8px;
       font-variant-numeric: tabular-nums;
-      margin-top: 10px;
+      white-space: nowrap;
     }
 
     .time-seconds {
-      font-size: 64px;
+      font-size: 46px;
       font-weight: 500;
       color: #64748b;
       letter-spacing: 0;
-      margin-left: 8px;
+      margin-left: 6px;
     }
 
-    .date-display {
-      font-size: 34px;
+    .date-block {
+      margin-left: 28px;
+      padding-left: 26px;
+      border-left: 2px solid #1e293b;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .date-day {
+      font-size: 32px;
       font-weight: 500;
       color: #cbd5e1;
-      margin-top: 6px;
+      line-height: 1.2;
+    }
+
+    .date-month {
+      font-size: 46px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .date-year {
+      font-size: 32px;
+      font-weight: 500;
+      color: #94a3b8;
+      line-height: 1.2;
     }
 
     /* ---------- Kalender ---------- */
@@ -415,22 +445,61 @@
     }
 
     .weather-icon {
-      font-size: 44px;
+      font-size: 36px;
       line-height: 1;
       margin-right: 12px;
     }
 
     .weather-temp {
-      font-size: 40px;
+      font-size: 34px;
       font-weight: 700;
       color: #ffffff;
       line-height: 1;
     }
 
     .weather-desc {
-      font-size: 14px;
+      font-size: 13px;
       color: #94a3b8;
       margin-top: 3px;
+    }
+
+    /* Morgens / Mittags / Abends */
+    .weather-periods {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .period-item {
+      width: 32.3%;
+      background-color: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 5px 2px;
+      text-align: center;
+    }
+
+    .period-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+    }
+
+    .period-icon {
+      font-size: 20px;
+      line-height: 1.3;
+    }
+
+    .period-temp {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .period-rain {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 1px;
     }
 
     .weather-details {
@@ -438,7 +507,7 @@
       justify-content: space-between;
       background-color: #0f172a;
       border-radius: 12px;
-      padding: 7px 6px;
+      padding: 5px 6px;
       border: 1px solid #1e293b;
     }
 
@@ -648,10 +717,16 @@
           <span class="greeting-text" id="greetingText">Willkommen</span>
           <span class="kw-badge" id="kwBadge">KW --</span>
         </div>
-        <div class="time-display">
-          <span id="clockMain">--:--</span><span class="time-seconds" id="clockSec">:--</span>
+        <div class="clock-main">
+          <div class="time-display">
+            <span id="clockMain">--:--</span><span class="time-seconds" id="clockSec">:--</span>
+          </div>
+          <div class="date-block" id="dateText">
+            <div class="date-day" id="dateDay">--</div>
+            <div class="date-month" id="dateMonth">--</div>
+            <div class="date-year" id="dateYear">----</div>
+          </div>
         </div>
-        <div class="date-display" id="dateText">Lade Datum...</div>
       </div>
     </div>
 
@@ -716,6 +791,26 @@
             <div>
               <div class="weather-temp" id="weatherTemp">--&deg;</div>
               <div class="weather-desc" id="weatherDesc">Wetterdaten werden geladen</div>
+            </div>
+          </div>
+          <div class="weather-periods">
+            <div class="period-item">
+              <div class="period-label">Morgens</div>
+              <div class="period-icon" id="wpMornIcon">&ndash;</div>
+              <div class="period-temp" id="wpMornTemp">--&deg;</div>
+              <div class="period-rain" id="wpMornRain">--</div>
+            </div>
+            <div class="period-item">
+              <div class="period-label">Mittags</div>
+              <div class="period-icon" id="wpNoonIcon">&ndash;</div>
+              <div class="period-temp" id="wpNoonTemp">--&deg;</div>
+              <div class="period-rain" id="wpNoonRain">--</div>
+            </div>
+            <div class="period-item">
+              <div class="period-label">Abends</div>
+              <div class="period-icon" id="wpEveIcon">&ndash;</div>
+              <div class="period-temp" id="wpEveTemp">--&deg;</div>
+              <div class="period-rain" id="wpEveRain">--</div>
             </div>
           </div>
           <div class="weather-details">
@@ -952,9 +1047,9 @@
           elSec.innerHTML = ":" + pad2(s);
         }
         if (elDate) {
-          var wName = WOCHENTAGE[now.getDay()];
-          var mName = MONATE[now.getMonth()];
-          elDate.innerHTML = wName + ", " + now.getDate() + ". " + mName + " " + now.getFullYear();
+          document.getElementById("dateDay").innerHTML = WOCHENTAGE[now.getDay()] + ", " + now.getDate() + ".";
+          document.getElementById("dateMonth").innerHTML = MONATE[now.getMonth()];
+          document.getElementById("dateYear").innerHTML = now.getFullYear();
         }
       }
 
@@ -1205,7 +1300,8 @@
       }
 
       /* Wetter-Text & Symbol */
-      function getWeatherInfo(code) {
+      function getWeatherInfo(code, isNight) {
+        if (code === 0 && isNight) return { icon: "&#127769;", text: "Klare Nacht" };
         if (code === 0) return { icon: "&#9728;&#65039;", text: "Klarer Himmel" };
         if (code === 1 || code === 2) return { icon: "&#127780;&#65039;", text: "Leicht bew\u00f6lkt" };
         if (code === 3) return { icon: "&#9729;&#65039;", text: "Bedeckt" };
@@ -1218,6 +1314,39 @@
         return { icon: "&#9925;", text: "Wechselhaft" };
       }
 
+      /* Morgens (8 Uhr), Mittags (13 Uhr), Abends (19 Uhr) aus Stundenwerten */
+      function fillPeriods(data) {
+        var hourly = data.hourly;
+        var daily = data.daily;
+        if (!hourly || !hourly.time || !daily || !daily.time) return;
+
+        var codes = hourly.weather_code || hourly.weathercode || [];
+        var dayStr = daily.time[0];
+        var slots = [
+          { key: "Morn", hour: 8 },
+          { key: "Noon", hour: 13 },
+          { key: "Eve", hour: 19 }
+        ];
+
+        for (var s = 0; s < slots.length; s++) {
+          var stamp = dayStr + "T" + pad2(slots[s].hour) + ":00";
+          var idx = -1;
+          for (var i = 0; i < hourly.time.length; i++) {
+            if (hourly.time[i] === stamp) { idx = i; break; }
+          }
+          if (idx < 0) continue;
+
+          var info = getWeatherInfo(codes[idx], false);
+          var pop = hourly.precipitation_probability ? hourly.precipitation_probability[idx] : null;
+
+          document.getElementById("wp" + slots[s].key + "Icon").innerHTML = info.icon;
+          document.getElementById("wp" + slots[s].key + "Temp").innerHTML =
+            Math.round(hourly.temperature_2m[idx]) + "&deg;";
+          document.getElementById("wp" + slots[s].key + "Rain").innerHTML =
+            (pop === null || pop === undefined) ? "-" : "&#128167; " + pop + " %";
+        }
+      }
+
       /* Wetter abrufen (XMLHttpRequest fuer altes Safari) */
       function fetchWeather() {
         var cityEl = document.getElementById("weatherCity");
@@ -1225,7 +1354,8 @@
 
         var url = "https://api.open-meteo.com/v1/forecast?latitude=" + state.lat +
           "&longitude=" + state.lon +
-          "&current_weather=true&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto";
+          "&current_weather=true&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+          "&hourly=temperature_2m,precipitation_probability,weather_code&forecast_days=1&timezone=auto";
 
         var xhr = new XMLHttpRequest();
         xhr.open("GET", url, true);
@@ -1235,7 +1365,7 @@
               var data = JSON.parse(xhr.responseText);
               var cw = data.current_weather;
               var daily = data.daily;
-              var info = getWeatherInfo(cw.weathercode);
+              var info = getWeatherInfo(cw.weathercode, cw.is_day === 0);
 
               document.getElementById("weatherIcon").innerHTML = info.icon;
               document.getElementById("weatherTemp").innerHTML = Math.round(cw.temperature) + "&deg;";
@@ -1250,6 +1380,8 @@
               if (daily && daily.precipitation_probability_max) {
                 document.getElementById("weatherRain").innerHTML = daily.precipitation_probability_max[0] + " %";
               }
+
+              fillPeriods(data);
 
               var now = new Date();
               document.getElementById("weatherUpdated").innerHTML =
