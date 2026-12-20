@@ -919,6 +919,21 @@
         <input type="text" class="form-input" id="setSchemeRadioAt" value="radioat://">
       </div>
 
+      <div class="checkbox-row" style="margin-top: 12px;">
+        <input type="checkbox" id="setAutoDim" checked>
+        <label for="setAutoDim">Automatisch abdunkeln (Zeitplan)</label>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Abdunkeln ab (Uhrzeit)</label>
+        <input type="time" class="form-input" id="setDimStart" value="22:00">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Wieder hell ab (Uhrzeit)</label>
+        <input type="time" class="form-input" id="setDimEnd" value="06:00">
+      </div>
+
       <div class="modal-actions">
         <button type="button" class="btn-cancel" id="btnCancelSettings">Abbrechen</button>
         <button type="button" class="btn-save" id="btnSaveSettings">Speichern</button>
@@ -948,6 +963,10 @@
         schemeMusicCast: "musiccast://",
         schemeAvController: "avcontroller://",
         schemeRadioAt: "radioat://",
+        autoDim: true,
+        dimStart: "22:00",
+        dimEnd: "06:00",
+        lastInWindow: null,
         viewYear: new Date().getFullYear(),
         viewMonth: new Date().getMonth(),
         selectedKey: "",
@@ -975,6 +994,9 @@
             if (parsed.schemeMusicCast) state.schemeMusicCast = parsed.schemeMusicCast;
             if (parsed.schemeAvController) state.schemeAvController = parsed.schemeAvController;
             if (parsed.schemeRadioAt) state.schemeRadioAt = parsed.schemeRadioAt;
+            if (typeof parsed.autoDim === "boolean") state.autoDim = parsed.autoDim;
+            if (parsed.dimStart) state.dimStart = parsed.dimStart;
+            if (parsed.dimEnd) state.dimEnd = parsed.dimEnd;
           }
           var evRaw = localStorage.getItem("ipad_dash_events_v3");
           if (evRaw) {
@@ -993,7 +1015,10 @@
             showHolidaysFL: state.showHolidaysFL,
             schemeMusicCast: state.schemeMusicCast,
             schemeAvController: state.schemeAvController,
-            schemeRadioAt: state.schemeRadioAt
+            schemeRadioAt: state.schemeRadioAt,
+            autoDim: state.autoDim,
+            dimStart: state.dimStart,
+            dimEnd: state.dimEnd
           }));
         } catch (e) {}
       }
@@ -1011,6 +1036,40 @@
         if (elMc) elMc.setAttribute("href", state.schemeMusicCast);
         if (elAv) elAv.setAttribute("href", state.schemeAvController);
         if (elRa) elRa.setAttribute("href", state.schemeRadioAt);
+      }
+
+      /* Zeitplan fuer automatisches Abdunkeln */
+      function timeToMinutes(str, fallback) {
+        var m = /^(\d{1,2}):(\d{2})$/.exec(str || "");
+        if (!m) return fallback;
+        var h = parseInt(m[1], 10);
+        var mi = parseInt(m[2], 10);
+        if (h > 23 || mi > 59) return fallback;
+        return h * 60 + mi;
+      }
+
+      function checkDimmer(now) {
+        if (!state.autoDim) {
+          state.lastInWindow = null;
+          return;
+        }
+        var start = timeToMinutes(state.dimStart, 22 * 60);
+        var end = timeToMinutes(state.dimEnd, 6 * 60);
+        var cur = now.getHours() * 60 + now.getMinutes();
+        var inWin;
+        if (start === end) {
+          inWin = false;
+        } else if (start < end) {
+          inWin = cur >= start && cur < end;
+        } else {
+          inWin = cur >= start || cur < end;
+        }
+        /* Nur beim Wechsel eingreifen, damit ein Antippen den Dimmer
+           bis zum naechsten Zeitpunkt aufhellen kann */
+        if (inWin !== state.lastInWindow) {
+          state.lastInWindow = inWin;
+          document.getElementById("nightOverlay").style.display = inWin ? "block" : "none";
+        }
       }
 
       /* Kalenderwoche nach ISO-8601 */
@@ -1051,6 +1110,8 @@
           document.getElementById("dateMonth").innerHTML = MONATE[now.getMonth()];
           document.getElementById("dateYear").innerHTML = now.getFullYear();
         }
+
+        checkDimmer(now);
       }
 
       /* Ostersonntag berechnen (Gauss-Algorithmus) */
@@ -1491,6 +1552,9 @@
           document.getElementById("setSchemeMusicCast").value = state.schemeMusicCast;
           document.getElementById("setSchemeAvController").value = state.schemeAvController;
           document.getElementById("setSchemeRadioAt").value = state.schemeRadioAt;
+          document.getElementById("setAutoDim").checked = state.autoDim;
+          document.getElementById("setDimStart").value = state.dimStart;
+          document.getElementById("setDimEnd").value = state.dimEnd;
           document.getElementById("settingsModal").style.display = "block";
         };
 
@@ -1505,6 +1569,10 @@
           state.schemeMusicCast = document.getElementById("setSchemeMusicCast").value.replace(/^\s+|\s+$/g, "") || "musiccast://";
           state.schemeAvController = document.getElementById("setSchemeAvController").value.replace(/^\s+|\s+$/g, "") || "avcontroller://";
           state.schemeRadioAt = document.getElementById("setSchemeRadioAt").value.replace(/^\s+|\s+$/g, "") || "radioat://";
+          state.autoDim = document.getElementById("setAutoDim").checked;
+          state.dimStart = document.getElementById("setDimStart").value || "22:00";
+          state.dimEnd = document.getElementById("setDimEnd").value || "06:00";
+          state.lastInWindow = null;
 
           applyAppLinks();
           updateClock();
