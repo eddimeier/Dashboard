@@ -169,6 +169,59 @@
       line-height: 1.2;
     }
 
+    /* Mond unter dem Datum */
+    .moon-block {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #1e293b;
+      cursor: pointer;
+    }
+
+    .moon-line1 {
+      font-size: 19px;
+      font-weight: 600;
+      color: #fde68a;
+      line-height: 1.3;
+    }
+
+    .moon-line2 {
+      font-size: 17px;
+      color: #94a3b8;
+      line-height: 1.3;
+    }
+
+    /* Mond-Popup */
+    .moon-row {
+      font-size: 14px;
+      line-height: 1.45;
+      color: #e2e8f0;
+      margin-bottom: 9px;
+    }
+
+    .moon-row b {
+      color: #fde68a;
+    }
+
+    .moon-h {
+      font-size: 15px;
+      font-weight: 700;
+      color: #38bdf8;
+      margin: 14px 0 6px 0;
+    }
+
+    .moon-note {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 12px;
+    }
+
+    .moon-autoclose {
+      font-size: 12px;
+      color: #64748b;
+      margin-right: 14px;
+      align-self: center;
+    }
+
     /* ---------- Kalender ---------- */
     .calendar-card {
       flex: 1 1 auto;
@@ -725,6 +778,10 @@
             <div class="date-day" id="dateDay">--</div>
             <div class="date-month" id="dateMonth">--</div>
             <div class="date-year" id="dateYear">----</div>
+            <div class="moon-block" id="moonBlock">
+              <div class="moon-line1"><span id="moonIcon">&#127765;</span> <span id="moonLine1">Mond</span></div>
+              <div class="moon-line2" id="moonLine2">--</div>
+            </div>
           </div>
         </div>
       </div>
@@ -837,7 +894,7 @@
             <a href="avcontroller://" class="app-btn" id="linkAvController">
               <span class="app-btn-icon">&#127899;</span>AV Controller
             </a>
-            <a href="radioat://" class="app-btn" id="linkRadioAt">
+            <a href="https://www.radio.at/" target="_blank" class="app-btn" id="linkRadioAt">
               <span class="app-btn-icon">&#128251;</span>radio.at
             </a>
           </div>
@@ -854,6 +911,18 @@
   <!-- Nacht-Dimmer -->
   <div class="night-overlay" id="nightOverlay">
     <div class="night-hint">Tippen zum Aufhellen</div>
+  </div>
+
+  <!-- Modal: Mond-Details (schliesst automatisch nach 30 Sekunden) -->
+  <div class="modal-backdrop" id="moonModal">
+    <div class="modal-box" style="max-width: 560px;">
+      <div class="modal-title">Mond heute</div>
+      <div id="moonDetails"></div>
+      <div class="modal-actions">
+        <span class="moon-autoclose" id="moonCountdown"></span>
+        <button type="button" class="btn-save" id="btnCloseMoon">Schlie&szlig;en</button>
+      </div>
+    </div>
   </div>
 
   <!-- Modal: Neuer Termin -->
@@ -915,8 +984,8 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">App-Link: radio.at (URL-Scheme)</label>
-        <input type="text" class="form-input" id="setSchemeRadioAt" value="radioat://">
+        <label class="form-label">Link: radio.at (Webseite)</label>
+        <input type="text" class="form-input" id="setSchemeRadioAt" value="https://www.radio.at/">
       </div>
 
       <div class="checkbox-row" style="margin-top: 12px;">
@@ -962,7 +1031,7 @@
         showHolidaysFL: true,
         schemeMusicCast: "musiccast://",
         schemeAvController: "avcontroller://",
-        schemeRadioAt: "radioat://",
+        schemeRadioAt: "https://www.radio.at/",
         autoDim: true,
         dimStart: "22:00",
         dimEnd: "06:00",
@@ -993,7 +1062,7 @@
             if (typeof parsed.showHolidaysFL === "boolean") state.showHolidaysFL = parsed.showHolidaysFL;
             if (parsed.schemeMusicCast) state.schemeMusicCast = parsed.schemeMusicCast;
             if (parsed.schemeAvController) state.schemeAvController = parsed.schemeAvController;
-            if (parsed.schemeRadioAt) state.schemeRadioAt = parsed.schemeRadioAt;
+            if (parsed.schemeRadioAt && parsed.schemeRadioAt !== "radioat://") state.schemeRadioAt = parsed.schemeRadioAt;
             if (typeof parsed.autoDim === "boolean") state.autoDim = parsed.autoDim;
             if (parsed.dimStart) state.dimStart = parsed.dimStart;
             if (parsed.dimEnd) state.dimEnd = parsed.dimEnd;
@@ -1036,6 +1105,250 @@
         if (elMc) elMc.setAttribute("href", state.schemeMusicCast);
         if (elAv) elAv.setAttribute("href", state.schemeAvController);
         if (elRa) elRa.setAttribute("href", state.schemeRadioAt);
+      }
+
+      /* ---------- Mond (Naeherungsberechnung nach Meeus, Genauigkeit wenige Minuten) ---------- */
+      var moonMinute = -1;
+      var moonTimer = null;
+      var moonLeft = 0;
+      var DELTA_T = 69;
+
+      var MOON_ICONS = [
+        "&#127761;", "&#127762;", "&#127763;", "&#127764;",
+        "&#127765;", "&#127766;", "&#127767;", "&#127768;"
+      ];
+
+      var EVENT_NAMES = {
+        0: "Neumond",
+        90: "Zunehmender Halbmond",
+        180: "Vollmond",
+        270: "Abnehmender Halbmond"
+      };
+
+      var MOON_SIGNS = [
+        { name: "Widder", el: "Feuerzeichen", day: "Fruchttag", body: "Kopf, Gehirn, Augen" },
+        { name: "Stier", el: "Erdzeichen", day: "Wurzeltag", body: "Hals, Nacken, Schilddr\u00fcse" },
+        { name: "Zwillinge", el: "Luftzeichen", day: "Bl\u00fctentag", body: "Schultern, Arme, H\u00e4nde, Atemwege" },
+        { name: "Krebs", el: "Wasserzeichen", day: "Blatttag", body: "Brust, Lunge, Magen; Schleimh\u00e4ute" },
+        { name: "L\u00f6we", el: "Feuerzeichen", day: "Fruchttag", body: "Herz, Kreislauf, R\u00fccken" },
+        { name: "Jungfrau", el: "Erdzeichen", day: "Wurzeltag", body: "Verdauung, Darm, Bauch" },
+        { name: "Waage", el: "Luftzeichen", day: "Bl\u00fctentag", body: "Nieren, Blase, Lendenbereich" },
+        { name: "Skorpion", el: "Wasserzeichen", day: "Blatttag", body: "Geschlechtsorgane, Ausscheidung" },
+        { name: "Sch\u00fctze", el: "Feuerzeichen", day: "Fruchttag", body: "Oberschenkel, Leber, Becken" },
+        { name: "Steinbock", el: "Erdzeichen", day: "Wurzeltag", body: "Knochen, Gelenke, Knie, Haut" },
+        { name: "Wassermann", el: "Luftzeichen", day: "Bl\u00fctentag", body: "Unterschenkel, Waden, Venen" },
+        { name: "Fische", el: "Wasserzeichen", day: "Blatttag", body: "F\u00fc\u00dfe, Lymphsystem" }
+      ];
+
+      function toRad(deg) {
+        return deg * Math.PI / 180;
+      }
+
+      function norm360(x) {
+        x = x % 360;
+        if (x < 0) x += 360;
+        return x;
+      }
+
+      /* Position von Mond und Sonne zum Zeitpunkt ms (Unix-Millisekunden) */
+      function moonSunAt(ms) {
+        var jd = ms / 86400000 + 2440587.5 + DELTA_T / 86400;
+        var T = (jd - 2451545.0) / 36525;
+
+        var Lp = 218.3164477 + 481267.88123421 * T;
+        var D = toRad(norm360(297.8501921 + 445267.1114034 * T));
+        var M = toRad(norm360(357.5291092 + 35999.0502909 * T));
+        var Mp = toRad(norm360(134.9633964 + 477198.8675055 * T));
+        var F = toRad(norm360(93.2720950 + 483202.0175233 * T));
+
+        var sl =
+          6288774 * Math.sin(Mp) +
+          1274027 * Math.sin(2 * D - Mp) +
+          658314 * Math.sin(2 * D) +
+          213618 * Math.sin(2 * Mp) -
+          185116 * Math.sin(M) -
+          114332 * Math.sin(2 * F) +
+          58793 * Math.sin(2 * D - 2 * Mp) +
+          57066 * Math.sin(2 * D - M - Mp) +
+          53322 * Math.sin(2 * D + Mp) +
+          45758 * Math.sin(2 * D - M) -
+          40923 * Math.sin(M - Mp) -
+          34720 * Math.sin(D) -
+          30383 * Math.sin(M + Mp) +
+          15327 * Math.sin(2 * D - 2 * F) -
+          12528 * Math.sin(Mp + 2 * F) +
+          10980 * Math.sin(Mp - 2 * F);
+
+        var sb =
+          5128122 * Math.sin(F) +
+          280602 * Math.sin(Mp + F) +
+          277693 * Math.sin(Mp - F) +
+          173237 * Math.sin(2 * D - F) +
+          55413 * Math.sin(2 * D - Mp + F) +
+          46271 * Math.sin(2 * D - Mp - F) +
+          32573 * Math.sin(2 * D + F) +
+          17198 * Math.sin(2 * Mp + F) +
+          9266 * Math.sin(2 * D + Mp - F) +
+          8822 * Math.sin(2 * Mp - F);
+
+        var lon = norm360(Lp + sl / 1000000);
+        var lat = sb / 1000000;
+
+        var L0 = 280.46646 + 36000.76983 * T;
+        var Ms = toRad(norm360(357.52911 + 35999.05029 * T));
+        var C = (1.914602 - 0.004817 * T) * Math.sin(Ms) +
+          0.019993 * Math.sin(2 * Ms) +
+          0.000289 * Math.sin(3 * Ms);
+        var sunLon = norm360(L0 + C);
+
+        var eps = toRad(23.439291 - 0.0130042 * T);
+        var b = toRad(lat);
+        var l = toRad(lon);
+        var dec = Math.asin(Math.sin(b) * Math.cos(eps) + Math.cos(b) * Math.sin(eps) * Math.sin(l)) * 180 / Math.PI;
+
+        return { lon: lon, elong: norm360(lon - sunLon), dec: dec };
+      }
+
+      /* Zeitpunkt finden, an dem die Elongation den Zielwinkel (0/90/180/270) erreicht */
+      function findPhaseTime(startMs, target) {
+        var t = startMs;
+        for (var i = 0; i < 8; i++) {
+          var e = moonSunAt(t).elong;
+          var diff = ((target - e + 540) % 360) - 180;
+          t += diff / 12.19 * 86400000;
+        }
+        return t;
+      }
+
+      function formatMoonDate(ms) {
+        var d = new Date(ms);
+        return d.getDate() + ". " + MONATE[d.getMonth()] + " " + d.getFullYear() +
+          " um " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + " Uhr";
+      }
+
+      function getMoonInfo(now) {
+        var ms = now.getTime();
+        var cur = moonSunAt(ms);
+        var e0 = cur.elong;
+
+        var lastTarget = (Math.floor(e0 / 90) * 90) % 360;
+        var nextTarget = ((Math.floor(e0 / 90) + 1) * 90) % 360;
+
+        var lastMs = findPhaseTime(ms - ((e0 - lastTarget + 360) % 360) / 12.19 * 86400000, lastTarget);
+        var nextMs = findPhaseTime(ms + ((nextTarget - e0 + 360) % 360) / 12.19 * 86400000, nextTarget);
+
+        var lastD = new Date(lastMs);
+        var isToday = lastD.getFullYear() === now.getFullYear() &&
+          lastD.getMonth() === now.getMonth() &&
+          lastD.getDate() === now.getDate();
+
+        var illum = Math.round((1 - Math.cos(toRad(e0))) / 2 * 100);
+
+        var inter;
+        if (e0 < 90) inter = "Zunehmende Sichel";
+        else if (e0 < 180) inter = "Zunehmender Mond";
+        else if (e0 < 270) inter = "Abnehmender Mond";
+        else inter = "Abnehmende Sichel";
+
+        var later = moonSunAt(ms + 3600000).dec;
+
+        return {
+          name: isToday ? EVENT_NAMES[lastTarget] : inter,
+          isToday: isToday,
+          lastTarget: lastTarget,
+          lastMs: lastMs,
+          nextName: EVENT_NAMES[nextTarget],
+          nextMs: nextMs,
+          illum: illum,
+          waxing: e0 < 180,
+          rising: later > cur.dec,
+          sign: MOON_SIGNS[Math.floor(cur.lon / 30) % 12],
+          icon: MOON_ICONS[Math.floor(((e0 + 22.5) % 360) / 45) % 8]
+        };
+      }
+
+      /* Kompakte Anzeige unter dem Datum */
+      function updateMoon(now) {
+        try {
+          var info = getMoonInfo(now);
+          document.getElementById("moonIcon").innerHTML = info.icon;
+          document.getElementById("moonLine1").innerHTML =
+            info.isToday ? info.name : info.name + " " + info.illum + " %";
+          document.getElementById("moonLine2").innerHTML =
+            info.sign.name + " &middot; " + (info.rising ? "aufsteigend" : "absteigend");
+        } catch (e) {}
+      }
+
+      /* Ausfuehrliche Anzeige im Popup */
+      function renderMoonDetails(info) {
+        var phaseText;
+        if (info.isToday) {
+          var ld = new Date(info.lastMs);
+          phaseText = info.name + " (seit " + pad2(ld.getHours()) + ":" + pad2(ld.getMinutes()) +
+            " Uhr; n\u00e4chste Phase: " + info.nextName + " am " + formatMoonDate(info.nextMs) + ")";
+        } else {
+          phaseText = info.name + ", " + info.illum + " % beleuchtet (n\u00e4chste Phase: " +
+            info.nextName + " am " + formatMoonDate(info.nextMs) + ")";
+        }
+
+        var dayTexts = {
+          "Blatttag": "Blattpflanzen, Salat und Kr\u00e4uter pflegen; Gie\u00dfen gilt als g\u00fcnstig.",
+          "Wurzeltag": "Wurzelgem\u00fcse s\u00e4en und pflegen, Boden lockern und hacken.",
+          "Bl\u00fctentag": "Blumen und Bl\u00fchpflanzen pflegen, Schnittblumen versorgen.",
+          "Fruchttag": "Fr\u00fcchte, Tomaten, Bohnen und Getreide s\u00e4en oder ernten."
+        };
+        var moveText = info.rising ?
+          "Aufsteigender Mond: S\u00e4en, Ernten, Veredeln und Stecklinge schneiden gelten als g\u00fcnstig; Umtopfen und D\u00fcngen eher weniger." :
+          "Absteigender Mond: Pflanzen, Umtopfen, Gie\u00dfen und D\u00fcngen gelten als g\u00fcnstig; Ernten und Schneiden eher weniger.";
+
+        var homeText;
+        if (info.isToday && info.lastTarget === 180) {
+          homeText = "Rund um den Vollmond passt vieles, was mit Ruhe, Kontakten und Vorbereitung zu tun hat. F\u00fcr klassisches Putzen oder Renovieren setzen Mondkalender eher auf abnehmende Phasen.";
+        } else if (info.isToday && info.lastTarget === 0) {
+          homeText = "Neumond gilt als guter Zeitpunkt f\u00fcr Neuanf\u00e4nge, Planung und Aufr\u00e4umen.";
+        } else if (info.waxing) {
+          homeText = "Zunehmender Mond: gut zum Planen, Aufbauen und Beginnen von Neuem.";
+        } else {
+          homeText = "Abnehmender Mond: gut zum Putzen, Entr\u00fcmpeln, Renovieren und Abschlie\u00dfen.";
+        }
+
+        return '<div class="moon-row"><b>Mondphase:</b> ' + phaseText + '</div>' +
+          '<div class="moon-row"><b>Sternzeichen:</b> ' + info.sign.name + ' (' + info.sign.el + ', ' + info.sign.day + ')</div>' +
+          '<div class="moon-row"><b>Bewegung:</b> ' + (info.rising ? "Aufsteigend" : "Absteigend") + '</div>' +
+          '<div class="moon-row"><b>K\u00f6rperzone / Organsystem:</b> ' + info.sign.body + '</div>' +
+          '<div class="moon-h">Typische Empfehlungen f\u00fcr heute</div>' +
+          '<div class="moon-row"><b>Garten &amp; Pflanzen:</b> ' + dayTexts[info.sign.day] + ' ' + moveText + '</div>' +
+          '<div class="moon-row"><b>Haushalt &amp; Alltag:</b> ' + homeText + '</div>' +
+          '<div class="moon-note">Zeiten sind eine Berechnung (Abweichung wenige Minuten). Sternzeichen-, K\u00f6rperzonen- und Gartenangaben stammen aus dem traditionellen Mondkalender und sind wissenschaftlich nicht belegt.</div>';
+      }
+
+      function updateMoonCountdown() {
+        document.getElementById("moonCountdown").innerHTML = "Schlie\u00dft automatisch in " + moonLeft + " s";
+      }
+
+      function closeMoon() {
+        if (moonTimer) {
+          clearInterval(moonTimer);
+          moonTimer = null;
+        }
+        document.getElementById("moonModal").style.display = "none";
+      }
+
+      function openMoon() {
+        var info = getMoonInfo(new Date());
+        document.getElementById("moonDetails").innerHTML = renderMoonDetails(info);
+        document.getElementById("moonModal").style.display = "block";
+        moonLeft = 30;
+        updateMoonCountdown();
+        if (moonTimer) clearInterval(moonTimer);
+        moonTimer = setInterval(function () {
+          moonLeft--;
+          if (moonLeft <= 0) {
+            closeMoon();
+          } else {
+            updateMoonCountdown();
+          }
+        }, 1000);
       }
 
       /* Zeitplan fuer automatisches Abdunkeln */
@@ -1112,6 +1425,11 @@
         }
 
         checkDimmer(now);
+
+        if (now.getMinutes() !== moonMinute) {
+          moonMinute = now.getMinutes();
+          updateMoon(now);
+        }
       }
 
       /* Ostersonntag berechnen (Gauss-Algorithmus) */
@@ -1536,6 +1854,16 @@
           renderEventsForSelected();
         };
 
+        /* Mond-Popup */
+        document.getElementById("moonBlock").onclick = openMoon;
+        document.getElementById("btnCloseMoon").onclick = closeMoon;
+        document.getElementById("moonModal").onclick = function (ev) {
+          if (ev.target === this) closeMoon();
+        };
+        document.getElementById("moonModal").ontouchstart = function () {
+          if (moonTimer) moonLeft = 30;
+        };
+
         /* Nacht-Dimmer */
         document.getElementById("btnNightDimmer").onclick = function () {
           document.getElementById("nightOverlay").style.display = "block";
@@ -1568,7 +1896,7 @@
           state.showHolidaysFL = document.getElementById("setShowHolidaysFL").checked;
           state.schemeMusicCast = document.getElementById("setSchemeMusicCast").value.replace(/^\s+|\s+$/g, "") || "musiccast://";
           state.schemeAvController = document.getElementById("setSchemeAvController").value.replace(/^\s+|\s+$/g, "") || "avcontroller://";
-          state.schemeRadioAt = document.getElementById("setSchemeRadioAt").value.replace(/^\s+|\s+$/g, "") || "radioat://";
+          state.schemeRadioAt = document.getElementById("setSchemeRadioAt").value.replace(/^\s+|\s+$/g, "") || "https://www.radio.at/";
           state.autoDim = document.getElementById("setAutoDim").checked;
           state.dimStart = document.getElementById("setDimStart").value || "22:00";
           state.dimEnd = document.getElementById("setDimEnd").value || "06:00";
