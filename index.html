@@ -297,7 +297,7 @@
     }
 
     .cal-table td {
-      height: 31px;
+      height: 28px;
       text-align: center;
       vertical-align: middle;
       border-radius: 8px;
@@ -364,6 +364,22 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+    }
+
+    .next-info-bar {
+      background-color: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 4px 10px;
+      margin-top: 4px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: #cbd5e1;
+    }
+
+    .next-info-bar b {
+      color: #94a3b8;
+      font-weight: 700;
     }
 
     /* Termine (rechts im Kalender-Bereich) */
@@ -823,6 +839,11 @@
               <span>N&auml;chster Feiertag (FL):</span>
               <strong id="nextHolidayText">Berechne...</strong>
             </div>
+
+            <div class="next-info-bar" id="nextInfoBar">
+              <div id="nextWasteText">Lade Kalender...</div>
+              <div id="nextBirthdayText"></div>
+            </div>
           </div>
 
           <div class="cal-right">
@@ -1036,6 +1057,9 @@
         dimStart: "22:00",
         dimEnd: "06:00",
         lastInWindow: null,
+        csvStatus: {},
+        csvByYear: {},
+        csvEvents: {},
         viewYear: new Date().getFullYear(),
         viewMonth: new Date().getMonth(),
         selectedKey: "",
@@ -1105,6 +1129,235 @@
         if (elMc) elMc.setAttribute("href", state.schemeMusicCast);
         if (elAv) elAv.setAttribute("href", state.schemeAvController);
         if (elRa) elRa.setAttribute("href", state.schemeRadioAt);
+      }
+
+      /* ---------- Kalender-CSV (Kalender27.csv, Kalender28.csv, ...) ---------- */
+      function escHtml(s) {
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function csvIsBirthday(cat) {
+        return cat.toLowerCase().indexOf("geburtstag") >= 0;
+      }
+
+      function csvColor(cat) {
+        var c = cat.toLowerCase();
+        if (c.indexOf("geburtstag") >= 0) return "#f472b6";
+        if (c.indexOf("gelb") >= 0) return "#fbbf24";
+        if (c.indexOf("alteisen") >= 0 || c.indexOf("problem") >= 0) return "#fb923c";
+        if (c.indexOf("bio") >= 0 || c.indexOf("rest") >= 0) return "#a3e635";
+        return "#a78bfa";
+      }
+
+      function csvShortLabel(cat) {
+        var c = cat.toLowerCase();
+        if (c.indexOf("bio") >= 0 && c.indexOf("rest") >= 0) return "Rest/Bio";
+        if (c.indexOf("gelb") >= 0) return "Gelber Sack";
+        if (c.indexOf("alteisen") >= 0) return "Alteisen";
+        return cat;
+      }
+
+      function trimStr(s) {
+        return String(s).replace(/^\s+|\s+$/g, "");
+      }
+
+      /* Liest CSV (Komma, Semikolon oder Tab; mit oder ohne Anfuehrungszeichen) */
+      function parseCsvText(text) {
+        if (text.charCodeAt(0) === 0xFEFF) text = text.substring(1);
+
+        var firstLine = text.split(/\r?\n/)[0] || "";
+        var delim = ",";
+        var best = (firstLine.match(/,/g) || []).length;
+        var semi = (firstLine.match(/;/g) || []).length;
+        var tabs = (firstLine.match(/\t/g) || []).length;
+        if (semi > best) { delim = ";"; best = semi; }
+        if (tabs > best) { delim = "\t"; best = tabs; }
+
+        var rows = [];
+        var row = [];
+        var field = "";
+        var inQ = false;
+        for (var i = 0; i < text.length; i++) {
+          var ch = text.charAt(i);
+          if (inQ) {
+            if (ch === '"') {
+              if (text.charAt(i + 1) === '"') { field += '"'; i++; }
+              else inQ = false;
+            } else {
+              field += ch;
+            }
+          } else if (ch === '"') {
+            inQ = true;
+          } else if (ch === delim) {
+            row.push(field);
+            field = "";
+          } else if (ch === "\n") {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+          } else if (ch !== "\r") {
+            field += ch;
+          }
+        }
+        if (field !== "" || row.length) {
+          row.push(field);
+          rows.push(row);
+        }
+
+        var map = {};
+        for (var r = 0; r < rows.length; r++) {
+          var cols = rows[r];
+          /* Sonderfall: ganze Zeile in Anfuehrungszeichen, Spalten mit Tab getrennt */
+          if (cols.length === 1 && cols[0].indexOf("\t") >= 0) cols = cols[0].split("\t");
+          if (cols.length < 3) continue;
+
+          var m = /^\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\s*$/.exec(cols[2]);
+          if (!m) continue;
+          var dd = parseInt(m[1], 10);
+          var mm = parseInt(m[2], 10);
+          var yy = parseInt(m[3], 10);
+          if (mm < 1 || mm > 12 || dd < 1 || dd > 31) continue;
+
+          var cat = trimStr(cols[0]);
+          var key = makeDateKey(yy, mm - 1, dd);
+          if (!map[key]) map[key] = [];
+          map[key].push({
+            cat: cat,
+            info: trimStr(cols[1]),
+            color: csvColor(cat),
+            kind: csvIsBirthday(cat) ? "geburtstag" : "abholung"
+          });
+        }
+        return map;
+      }
+
+      function mergeCsv() {
+        var merged = {};
+        var y, k;
+        for (y in state.csvByYear) {
+          if (!state.csvByYear.hasOwnProperty(y)) continue;
+          var map = state.csvByYear[y];
+          for (k in map) {
+            if (map.hasOwnProperty(k)) merged[k] = (merged[k] || []).concat(map[k]);
+          }
+        }
+        state.csvEvents = merged;
+      }
+
+      function refreshCsvViews() {
+        renderCalendar();
+        renderEventsForSelected();
+        updateNextInfoBar();
+      }
+
+      /* Laedt die Datei fuer ein Jahr, z. B. 2027 -> Kalender27.csv (neben der index.html) */
+      function loadCsvYear(year, force) {
+        if (!force && state.csvStatus[year]) return;
+        if (!force) state.csvStatus[year] = "loading";
+
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", "Kalender" + pad2(year % 100) + ".csv?t=" + new Date().getTime(), true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 4) return;
+          if (xhr.status === 200 && xhr.responseText) {
+            try {
+              state.csvByYear[year] = parseCsvText(xhr.responseText);
+              state.csvStatus[year] = "ok";
+            } catch (e) {
+              if (!state.csvByYear[year]) state.csvStatus[year] = "missing";
+            }
+          } else if (!state.csvByYear[year]) {
+            state.csvStatus[year] = "missing";
+          }
+          mergeCsv();
+          refreshCsvViews();
+        };
+        try {
+          xhr.send();
+        } catch (e) {
+          if (!state.csvByYear[year]) state.csvStatus[year] = "missing";
+          updateNextInfoBar();
+        }
+      }
+
+      function reloadAllCsv() {
+        for (var y in state.csvStatus) {
+          if (state.csvStatus.hasOwnProperty(y)) loadCsvYear(parseInt(y, 10), true);
+        }
+      }
+
+      function csvShortDate(key, todayZero) {
+        var p = key.split("-");
+        var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+        var diff = Math.round((d.getTime() - todayZero.getTime()) / 86400000);
+        if (diff === 0) return "heute";
+        if (diff === 1) return "morgen";
+        return pad2(d.getDate()) + "." + pad2(d.getMonth() + 1) + ".";
+      }
+
+      /* Zeile "Abholung: ..." und "Geburtstag: ..." unter dem Kalender */
+      function updateNextInfoBar() {
+        var el1 = document.getElementById("nextWasteText");
+        var el2 = document.getElementById("nextBirthdayText");
+        if (!el1 || !el2) return;
+
+        var anyStatus = false, anyOk = false, anyLoading = false, y;
+        for (y in state.csvStatus) {
+          if (!state.csvStatus.hasOwnProperty(y)) continue;
+          anyStatus = true;
+          if (state.csvStatus[y] === "ok") anyOk = true;
+          if (state.csvStatus[y] === "loading") anyLoading = true;
+        }
+
+        if (!anyStatus || (!anyOk && anyLoading)) {
+          el1.innerHTML = "Lade Kalender...";
+          el2.innerHTML = "";
+          return;
+        }
+        if (!anyOk) {
+          el1.innerHTML = (location.protocol === "file:")
+            ? "Kalender-CSV l&auml;dt nur &uuml;ber eine Webadresse (GitHub Pages)."
+            : "Kalender-CSV nicht gefunden (z. B. Kalender27.csv).";
+          el2.innerHTML = "";
+          return;
+        }
+
+        var now = new Date();
+        var todayZero = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        var todayKey = makeDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+
+        var keys = [];
+        var k;
+        for (k in state.csvEvents) {
+          if (state.csvEvents.hasOwnProperty(k) && k >= todayKey) keys.push(k);
+        }
+        keys.sort();
+
+        var seen = {};
+        var parts = [];
+        var birthday = null;
+        for (var i = 0; i < keys.length; i++) {
+          var list = state.csvEvents[keys[i]];
+          for (var j = 0; j < list.length; j++) {
+            var ev = list[j];
+            if (ev.kind === "geburtstag") {
+              if (!birthday) birthday = { key: keys[i], info: ev.info };
+            } else {
+              var label = csvShortLabel(ev.cat);
+              if (!seen[label]) {
+                seen[label] = true;
+                parts.push(escHtml(label) + " " + csvShortDate(keys[i], todayZero));
+              }
+            }
+          }
+        }
+
+        el1.innerHTML = "<b>Abholung:</b> " +
+          (parts.length ? parts.join(" &middot; ") : "keine weiteren Termine");
+        el2.innerHTML = birthday
+          ? "&#127874; <b>Geburtstag:</b> " + escHtml(birthday.info) + " " + csvShortDate(birthday.key, todayZero)
+          : "";
       }
 
       /* ---------- Mond (Naeherungsberechnung nach Meeus, Genauigkeit wenige Minuten) ---------- */
@@ -1429,6 +1682,7 @@
         if (now.getMinutes() !== moonMinute) {
           moonMinute = now.getMinutes();
           updateMoon(now);
+          updateNextInfoBar();
         }
       }
 
@@ -1543,6 +1797,10 @@
 
         titleEl.innerHTML = MONATE[state.viewMonth] + " " + state.viewYear;
 
+        loadCsvYear(state.viewYear);
+        if (state.viewMonth === 11) loadCsvYear(state.viewYear + 1);
+        if (state.viewMonth === 0) loadCsvYear(state.viewYear - 1);
+
         var firstDay = new Date(state.viewYear, state.viewMonth, 1);
         var startWeekday = (firstDay.getDay() + 6) % 7; // Mo = 0 .. So = 6
         var daysInMonth = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
@@ -1584,7 +1842,7 @@
             var cellKey = makeDateKey(yNum, mNum, dNum);
             var cellHolidays = isOther && state.showHolidaysFL ? getLiechtensteinHolidays(yNum) : holidays;
             var isHoliday = !!cellHolidays[cellKey];
-            var dayEvents = state.events[cellKey] || [];
+            var dayEvents = (state.events[cellKey] || []).concat(state.csvEvents[cellKey] || []);
 
             var classes = [];
             if (isOther) classes.push("other-month");
@@ -1645,6 +1903,19 @@
               '<span class="badge-fl">FL</span>' +
               '</div></div>';
           }
+        }
+
+        var csvList = state.csvEvents[state.selectedKey] || [];
+        for (var c = 0; c < csvList.length; c++) {
+          var ce = csvList[c];
+          var ceLabel = ce.kind === "geburtstag"
+            ? "&#127874; " + escHtml(ce.info) + " hat Geburtstag"
+            : escHtml(ce.cat);
+          html += '<div class="event-item">' +
+            '<div class="event-left">' +
+            '<div class="event-color-bar" style="background-color:' + ce.color + ';"></div>' +
+            '<span class="event-text">' + ceLabel + '</span>' +
+            '</div></div>';
         }
 
         var list = state.events[state.selectedKey] || [];
@@ -1939,6 +2210,10 @@
 
         setInterval(updateClock, 1000);
         setInterval(fetchWeather, 900000);
+
+        loadCsvYear(now.getFullYear());
+        loadCsvYear(now.getFullYear() + 1);
+        setInterval(reloadAllCsv, 21600000);
       }
 
       if (document.readyState === "loading") {
