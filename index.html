@@ -191,11 +191,31 @@
     }
 
     /* Mond-Popup */
+    .moon-cols {
+      display: flex;
+      flex-direction: row;
+    }
+
+    .moon-col {
+      width: 50%;
+      padding-right: 14px;
+    }
+
+    .moon-col + .moon-col {
+      padding-right: 0;
+      padding-left: 14px;
+      border-left: 1px solid #1e293b;
+    }
+
+    .moon-col .moon-h:first-child {
+      margin-top: 0;
+    }
+
     .moon-row {
-      font-size: 14px;
-      line-height: 1.45;
+      font-size: 13px;
+      line-height: 1.4;
       color: #e2e8f0;
-      margin-bottom: 9px;
+      margin-bottom: 7px;
     }
 
     .moon-row b {
@@ -483,6 +503,7 @@
 
     /* ---------- Wetter ---------- */
     .weather-card {
+      cursor: pointer;
       flex: 1 1 auto;
       min-height: 0;
       margin-bottom: 10px;
@@ -569,6 +590,76 @@
       font-size: 11px;
       color: #94a3b8;
       margin-top: 1px;
+    }
+
+    /* Wetter-Popup: 3 Tage */
+    .wx-days {
+      display: flex;
+      flex-direction: row;
+    }
+
+    .wx-day {
+      width: 33.333%;
+      padding: 0 12px;
+      text-align: center;
+    }
+
+    .wx-day + .wx-day {
+      border-left: 1px solid #1e293b;
+    }
+
+    .wx-day:first-child {
+      padding-left: 0;
+    }
+
+    .wx-day:last-child {
+      padding-right: 0;
+    }
+
+    .wx-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .wx-sub {
+      font-size: 12px;
+      color: #64748b;
+      margin-bottom: 6px;
+    }
+
+    .wx-icon {
+      font-size: 56px;
+      line-height: 1.2;
+    }
+
+    .wx-desc {
+      font-size: 14px;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+
+    .wx-temps {
+      font-size: 30px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .wx-temps span {
+      font-size: 20px;
+      font-weight: 500;
+      color: #64748b;
+    }
+
+    .wx-line {
+      font-size: 13px;
+      color: #e2e8f0;
+      line-height: 1.6;
+    }
+
+    .wx-day .weather-periods {
+      margin-top: 12px;
     }
 
     .weather-details {
@@ -859,7 +950,7 @@
 
       <!-- Rechts: 1/3 Wetter + 3 Apps -->
       <div class="bottom-right">
-        <div class="card weather-card">
+        <div class="card weather-card" id="weatherCard">
           <div class="weather-header">
             <span class="weather-city" id="weatherCity">Schruns</span>
             <span class="weather-updated" id="weatherUpdated">Aktualisiere...</span>
@@ -934,9 +1025,21 @@
     <div class="night-hint">Tippen zum Aufhellen</div>
   </div>
 
+  <!-- Modal: Wetter 3 Tage (schliesst automatisch nach 30 Sekunden) -->
+  <div class="modal-backdrop" id="weatherModal">
+    <div class="modal-box" style="max-width: 960px;">
+      <div class="modal-title" id="weatherModalTitle">Wetter</div>
+      <div id="weatherDetails"></div>
+      <div class="modal-actions">
+        <span class="moon-autoclose" id="weatherCountdown"></span>
+        <button type="button" class="btn-save" id="btnCloseWeather">Schlie&szlig;en</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Mond-Details (schliesst automatisch nach 30 Sekunden) -->
   <div class="modal-backdrop" id="moonModal">
-    <div class="modal-box" style="max-width: 560px;">
+    <div class="modal-box" style="max-width: 960px;">
       <div class="modal-title">Mond heute</div>
       <div id="moonDetails"></div>
       <div class="modal-actions">
@@ -1365,6 +1468,7 @@
       var moonTimer = null;
       var moonLeft = 0;
       var DELTA_T = 69;
+      var MOON_POPUP_SECONDS = 30;
 
       var MOON_ICONS = [
         "&#127761;", "&#127762;", "&#127763;", "&#127764;",
@@ -1459,7 +1563,7 @@
         var l = toRad(lon);
         var dec = Math.asin(Math.sin(b) * Math.cos(eps) + Math.cos(b) * Math.sin(eps) * Math.sin(l)) * 180 / Math.PI;
 
-        return { lon: lon, elong: norm360(lon - sunLon), dec: dec };
+        return { lon: lon, lat: lat, elong: norm360(lon - sunLon), dec: dec };
       }
 
       /* Zeitpunkt finden, an dem die Elongation den Zielwinkel (0/90/180/270) erreicht */
@@ -1510,6 +1614,7 @@
           isToday: isToday,
           lastTarget: lastTarget,
           lastMs: lastMs,
+          nextTarget: nextTarget,
           nextName: EVENT_NAMES[nextTarget],
           nextMs: nextMs,
           illum: illum,
@@ -1532,47 +1637,283 @@
         } catch (e) {}
       }
 
-      /* Ausfuehrliche Anzeige im Popup */
-      function renderMoonDetails(info) {
+      /* ---------- Zusatzdaten fuer das Popup ---------- */
+      var SHORT_EVENT = {
+        0: "Neumond",
+        90: "Zun. Halbmond",
+        180: "Vollmond",
+        270: "Abn. Halbmond"
+      };
+
+      var SOLAR_LIMIT = 1.55;
+      var LUNAR_LIMIT = 1.55;
+
+      /* Zeitpunkt, an dem der Mond die ekliptikale Laenge targetLon erreicht */
+      function findLonTime(startMs, targetLon) {
+        var t = startMs;
+        for (var i = 0; i < 8; i++) {
+          var l = moonSunAt(t).lon;
+          var diff = ((targetLon - l + 540) % 360) - 180;
+          t += diff / 13.2 * 86400000;
+        }
+        return t;
+      }
+
+      /* Mondknoten: Nulldurchgang der ekliptikalen Breite im Zeitraum */
+      function findNode(fromMs, toMs) {
+        var step = 3600000;
+        var prevT = fromMs;
+        var prevLat = moonSunAt(prevT).lat;
+        for (var t = fromMs + step; t <= toMs + step; t += step) {
+          var lat = moonSunAt(t).lat;
+          if ((prevLat < 0 && lat >= 0) || (prevLat > 0 && lat <= 0)) {
+            var lo = prevT;
+            var hi = t;
+            var loLat = prevLat;
+            for (var k = 0; k < 20; k++) {
+              var mid = (lo + hi) / 2;
+              var midLat = moonSunAt(mid).lat;
+              if ((loLat < 0 && midLat >= 0) || (loLat > 0 && midLat <= 0)) {
+                hi = mid;
+              } else {
+                lo = mid;
+                loLat = midLat;
+              }
+            }
+            var z = (lo + hi) / 2;
+            if (z <= toMs) return { ms: z, ascending: lat > prevLat };
+            return null;
+          }
+          prevT = t;
+          prevLat = lat;
+        }
+        return null;
+      }
+
+      /* Finsternis-Naeherung: Neumond/Vollmond nahe der Mondbahn-Knoten */
+      function eclipseType(target, absLat) {
+        if (target === 0 && absLat < SOLAR_LIMIT) return "Sonnenfinsternis";
+        if (target === 180 && absLat < LUNAR_LIMIT) {
+          return absLat < 1.0 ? "Mondfinsternis" : "Halbschatten-Mondfinsternis";
+        }
+        return null;
+      }
+
+      function findNextEclipse(ms) {
+        var t = ms;
+        for (var n = 0; n < 26; n++) {
+          var e = moonSunAt(t).elong;
+          var target = ((Math.floor(e / 180) + 1) * 180) % 360;
+          var guess = t + ((target - e + 360) % 360) / 12.19 * 86400000;
+          var ev = findPhaseTime(guess, target);
+          var type = eclipseType(target, Math.abs(moonSunAt(ev).lat));
+          if (type) return { ms: ev, type: type };
+          t = ev + 5 * 86400000;
+        }
+        return null;
+      }
+
+      function hhmm(ms) {
+        var d = new Date(ms);
+        return pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+      }
+
+      function shortDateTime(ms) {
+        var d = new Date(ms);
+        return pad2(d.getDate()) + "." + pad2(d.getMonth() + 1) + ". " + hhmm(ms);
+      }
+
+      function dayLabel(ms, now) {
+        var d = new Date(ms);
+        var a = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        var b = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        var diff = Math.round((a - b) / 86400000);
+        if (diff === 0) return "heute";
+        if (diff === 1) return "morgen";
+        return "am " + pad2(d.getDate()) + "." + pad2(d.getMonth() + 1) + ".";
+      }
+
+      function getMoonExtras(now, info) {
+        var ms = now.getTime();
+        var cur = moonSunAt(ms);
+        var dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        var dayEnd = dayStart + 86400000 - 1;
+
+        var signTarget = ((Math.floor(cur.lon / 30) + 1) * 30) % 360;
+        var signMs = findLonTime(ms + ((signTarget - cur.lon + 360) % 360) / 13.2 * 86400000, signTarget);
+
+        var phases = [{ target: info.nextTarget, ms: info.nextMs }];
+        var pms = info.nextMs;
+        for (var k = 1; k < 4; k++) {
+          var tg = (info.nextTarget + 90 * k) % 360;
+          pms = findPhaseTime(pms + 7.4 * 86400000, tg);
+          phases.push({ target: tg, ms: pms });
+        }
+
+        var nodeToday = findNode(dayStart, dayEnd);
+        var nodeNext = findNode(nodeToday ? nodeToday.ms + 3600000 : ms, ms + 16 * 86400000);
+
+        var eclipseToday = null;
+        if (info.isToday && (info.lastTarget === 0 || info.lastTarget === 180)) {
+          eclipseToday = eclipseType(info.lastTarget, Math.abs(moonSunAt(info.lastMs).lat));
+        }
+
+        return {
+          nextSign: MOON_SIGNS[Math.floor(signTarget / 30) % 12],
+          signMs: signMs,
+          phases: phases,
+          nodeToday: nodeToday,
+          nodeNext: nodeNext,
+          eclipseToday: eclipseToday,
+          eclipseNext: findNextEclipse(ms)
+        };
+      }
+
+      /* Ausfuehrliche Anzeige im Popup (vier Bereiche) */
+      function renderMoonDetails(info, ex) {
+        var now = new Date();
+        var sign = info.sign;
+        var waxing = info.waxing;
+        var month = now.getMonth();
+        var winter = (month >= 10 || month <= 1);
+
+        var ELEMENTS = {
+          "Blatttag": "Wasser",
+          "Wurzeltag": "Erde",
+          "Bl\u00fctentag": "Luft",
+          "Fruchttag": "Feuer"
+        };
+        var PLANT_TEXT = {
+          "Blatttag": "Perfekt f\u00fcr Salat, Spinat, Kohl und zum Rasenm\u00e4hen oder Gie\u00dfen.",
+          "Wurzeltag": "Ideal zum S\u00e4en, Pflanzen und Ernten von Wurzelgem\u00fcse (Karotten, Kartoffeln, Zwiebeln).",
+          "Bl\u00fctentag": "G\u00fcnstig f\u00fcr Blumen, Zierpflanzen und Heilkr\u00e4uter.",
+          "Fruchttag": "Optimal f\u00fcr Obst, Beeren, Tomaten, Gurken und Getreide."
+        };
+
+        function row(label, text) {
+          return '<div class="moon-row"><b>' + label + ':</b> ' + text + '</div>';
+        }
+
+        /* 1. Astronomische Daten */
         var phaseText;
         if (info.isToday) {
-          var ld = new Date(info.lastMs);
-          phaseText = info.name + " (seit " + pad2(ld.getHours()) + ":" + pad2(ld.getMinutes()) +
-            " Uhr; n\u00e4chste Phase: " + info.nextName + " am " + formatMoonDate(info.nextMs) + ")";
+          phaseText = info.name + " (seit " + hhmm(info.lastMs) + " Uhr)";
         } else {
-          phaseText = info.name + ", " + info.illum + " % beleuchtet (n\u00e4chste Phase: " +
-            info.nextName + " am " + formatMoonDate(info.nextMs) + ")";
+          phaseText = info.name + ", " + info.illum + " % beleuchtet";
         }
 
-        var dayTexts = {
-          "Blatttag": "Blattpflanzen, Salat und Kr\u00e4uter pflegen; Gie\u00dfen gilt als g\u00fcnstig.",
-          "Wurzeltag": "Wurzelgem\u00fcse s\u00e4en und pflegen, Boden lockern und hacken.",
-          "Bl\u00fctentag": "Blumen und Bl\u00fchpflanzen pflegen, Schnittblumen versorgen.",
-          "Fruchttag": "Fr\u00fcchte, Tomaten, Bohnen und Getreide s\u00e4en oder ernten."
-        };
+        var phaseList = "";
+        var signText = sign.name + " (" + sign.el + ", " + sign.day + ")";
         var moveText = info.rising ?
-          "Aufsteigender Mond: S\u00e4en, Ernten, Veredeln und Stecklinge schneiden gelten als g\u00fcnstig; Umtopfen und D\u00fcngen eher weniger." :
-          "Absteigender Mond: Pflanzen, Umtopfen, Gie\u00dfen und D\u00fcngen gelten als g\u00fcnstig; Ernten und Schneiden eher weniger.";
+          "Aufsteigend \u2013 die S\u00e4fte steigen in die Pflanzen." :
+          "Absteigend \u2013 die S\u00e4fte ziehen in die Wurzeln.";
+        var nodeText = "-";
+        var eclipseText = "-";
 
-        var homeText;
-        if (info.isToday && info.lastTarget === 180) {
-          homeText = "Rund um den Vollmond passt vieles, was mit Ruhe, Kontakten und Vorbereitung zu tun hat. F\u00fcr klassisches Putzen oder Renovieren setzen Mondkalender eher auf abnehmende Phasen.";
-        } else if (info.isToday && info.lastTarget === 0) {
-          homeText = "Neumond gilt als guter Zeitpunkt f\u00fcr Neuanf\u00e4nge, Planung und Aufr\u00e4umen.";
-        } else if (info.waxing) {
-          homeText = "Zunehmender Mond: gut zum Planen, Aufbauen und Beginnen von Neuem.";
-        } else {
-          homeText = "Abnehmender Mond: gut zum Putzen, Entr\u00fcmpeln, Renovieren und Abschlie\u00dfen.";
+        if (ex) {
+          for (var i = 0; i < ex.phases.length; i++) {
+            phaseList += (i ? " &middot; " : "") + SHORT_EVENT[ex.phases[i].target] + " " + shortDateTime(ex.phases[i].ms);
+          }
+          signText += "; wechselt " + dayLabel(ex.signMs, now) + " um " + hhmm(ex.signMs) +
+            " Uhr in " + ex.nextSign.name;
+
+          if (ex.nodeToday) {
+            nodeText = "Heute um " + hhmm(ex.nodeToday.ms) + " Uhr (" +
+              (ex.nodeToday.ascending ? "aufsteigender" : "absteigender") +
+              " Knoten). Gilt in der Mondkunde als ung\u00fcnstig f\u00fcr Aussaat und Eingriffe.";
+          } else if (ex.nodeNext) {
+            nodeText = "Heute keiner; n\u00e4chster " + dayLabel(ex.nodeNext.ms, now) + " um " + hhmm(ex.nodeNext.ms) + " Uhr.";
+          } else {
+            nodeText = "Heute keiner.";
+          }
+
+          if (ex.eclipseToday) {
+            eclipseText = "Heute: " + ex.eclipseToday + " (N\u00e4herung).";
+          } else if (ex.eclipseNext) {
+            var ed = new Date(ex.eclipseNext.ms);
+            eclipseText = "N\u00e4chste: " + ex.eclipseNext.type + " am " + ed.getDate() + ". " +
+              MONATE[ed.getMonth()] + " " + ed.getFullYear() +
+              " (N\u00e4herung; Sichtbarkeit h\u00e4ngt vom Ort ab).";
+          }
         }
 
-        return '<div class="moon-row"><b>Mondphase:</b> ' + phaseText + '</div>' +
-          '<div class="moon-row"><b>Sternzeichen:</b> ' + info.sign.name + ' (' + info.sign.el + ', ' + info.sign.day + ')</div>' +
-          '<div class="moon-row"><b>Bewegung:</b> ' + (info.rising ? "Aufsteigend" : "Absteigend") + '</div>' +
-          '<div class="moon-row"><b>K\u00f6rperzone / Organsystem:</b> ' + info.sign.body + '</div>' +
-          '<div class="moon-h">Typische Empfehlungen f\u00fcr heute</div>' +
-          '<div class="moon-row"><b>Garten &amp; Pflanzen:</b> ' + dayTexts[info.sign.day] + ' ' + moveText + '</div>' +
-          '<div class="moon-row"><b>Haushalt &amp; Alltag:</b> ' + homeText + '</div>' +
-          '<div class="moon-note">Zeiten sind eine Berechnung (Abweichung wenige Minuten). Sternzeichen-, K\u00f6rperzonen- und Gartenangaben stammen aus dem traditionellen Mondkalender und sind wissenschaftlich nicht belegt.</div>';
+        var astro = '<div class="moon-h">Astronomische Daten</div>' +
+          row("Mondphase", phaseText) +
+          (phaseList ? row("N\u00e4chste Phasen", phaseList) : "") +
+          row("Tierkreiszeichen", signText) +
+          row("Bewegung", moveText) +
+          row("Mondknoten", nodeText) +
+          row("Finsternisse", eclipseText);
+
+        /* 2. Garten & Landwirtschaft */
+        var gardenMove = info.rising ?
+          "S\u00e4en, Ernten, Veredeln und Stecklinge schneiden gelten als g\u00fcnstig." :
+          "Pflanzen, Umtopfen und D\u00fcngen gelten als g\u00fcnstig.";
+        var garden = '<div class="moon-h">Garten &amp; Landwirtschaft</div>' +
+          row("Pflanzentag", "<b>" + sign.day + "</b> (Element " + ELEMENTS[sign.day] + "): " + PLANT_TEXT[sign.day]) +
+          row((info.rising ? "Aufsteigender" : "Absteigender") + " Mond", gardenMove);
+
+        /* 3. Koerperpflege & Gesundheit */
+        var hair;
+        if (sign.name === "L\u00f6we") {
+          hair = "L\u00f6we: Haarschnitt gilt als g\u00fcnstig f\u00fcr F\u00fclle und Glanz.";
+        } else if (sign.name === "Jungfrau") {
+          hair = "Jungfrau: Haarschnitt gilt als g\u00fcnstig f\u00fcr Form und Halt.";
+        } else if (waxing) {
+          hair = "Zunehmender Mond: Haare wachsen schneller nach.";
+        } else {
+          hair = "Abnehmender Mond: Haare wachsen langsamer nach, der Schnitt h\u00e4lt l\u00e4nger.";
+        }
+        var nails = waxing ?
+          " N\u00e4gel wachsen jetzt schneller; zum Schneiden gilt der abnehmende Mond als besser." :
+          " N\u00e4gel schneiden gilt jetzt als g\u00fcnstig, sie wachsen langsamer nach.";
+
+        var food;
+        if (info.isToday && info.lastTarget === 0) {
+          food = "Neumond: gilt als klassischer Tag zum Entgiften und Fasten.";
+        } else if (waxing) {
+          food = "Zunehmender Mond: Der K\u00f6rper speichert N\u00e4hrstoffe st\u00e4rker.";
+        } else {
+          food = "Abnehmender Mond: Der K\u00f6rper entgiftet besser, g\u00fcnstig zum Fasten.";
+        }
+
+        var surgery = "Heute besonders empfindlich: " + sign.body +
+          ". Diese Region wird in der \u00dcberlieferung geschont, Eingriffe gelten dort als ung\u00fcnstig.";
+
+        var body = '<div class="moon-h">K\u00f6rperpflege &amp; Gesundheit</div>' +
+          row("Haare &amp; N\u00e4gel", hair + nails) +
+          row("Ern\u00e4hrung &amp; Fasten", food) +
+          row("Operationen &amp; Eingriffe", surgery);
+
+        /* 4. Haushalt & Handwerk */
+        var wetOrAir = (sign.el === "Wasserzeichen" || sign.el === "Luftzeichen");
+        var clean;
+        if (!waxing) {
+          clean = "Abnehmender Mond: Schmutz l\u00f6st sich leichter" +
+            (wetOrAir ? ", im " + sign.el + " besonders g\u00fcnstig." : ".");
+        } else {
+          clean = "Zunehmender Mond: Mondkalender setzen f\u00fcr Putzen und W\u00e4sche eher auf abnehmende Phasen.";
+        }
+
+        var air = (sign.el === "Luftzeichen") ?
+          "Lufttag: Das Haus durchzul\u00fcften gilt als besonders g\u00fcnstig. " : "";
+        var storage = waxing ?
+          "Vorr\u00e4te besser bei abnehmendem Mond einlagern." :
+          "Vorr\u00e4te jetzt einlagern, damit sie nicht schimmeln.";
+
+        var wood = "\u00dcberlieferung (u. a. nach Erwin Thoma): Bau- und Brennholz im Winter bei abnehmendem Mond schlagen, dann gilt es als besonders stabil." +
+          ((winter && !waxing) ? " Heute passt das Zeitfenster." : " Heute ist nicht die klassische Zeit (Winter, abnehmender Mond).");
+
+        var house = '<div class="moon-h">Haushalt &amp; Handwerk</div>' +
+          row("Reinigung &amp; W\u00e4sche", clean) +
+          row("L\u00fcften &amp; Vorratshaltung", air + storage) +
+          row("Holz &amp; Bau", wood);
+
+        return '<div class="moon-cols">' +
+          '<div class="moon-col">' + astro + garden + '</div>' +
+          '<div class="moon-col">' + body + house + '</div>' +
+          '</div>' +
+          '<div class="moon-note">Zeiten sind berechnet (Abweichung wenige Minuten). Tierkreiszeichen nach tropischem Tierkreis; andere Mondkalender k\u00f6nnen abweichen. Alle Empfehlungen stammen aus dem traditionellen Mondkalender und sind wissenschaftlich nicht belegt. Medizinische Entscheidungen bitte nicht danach treffen.</div>';
       }
 
       function updateMoonCountdown() {
@@ -1589,9 +1930,13 @@
 
       function openMoon() {
         var info = getMoonInfo(new Date());
-        document.getElementById("moonDetails").innerHTML = renderMoonDetails(info);
+        var extras = null;
+        try {
+          extras = getMoonExtras(new Date(), info);
+        } catch (e) {}
+        document.getElementById("moonDetails").innerHTML = renderMoonDetails(info, extras);
         document.getElementById("moonModal").style.display = "block";
-        moonLeft = 30;
+        moonLeft = MOON_POPUP_SECONDS;
         updateMoonCountdown();
         if (moonTimer) clearInterval(moonTimer);
         moonTimer = setInterval(function () {
@@ -1997,6 +2342,135 @@
         }
       }
 
+      /* ---------- Wetter-Popup (3 Tage) ---------- */
+      var weatherData = null;
+      var weatherTimer = null;
+      var weatherLeft = 0;
+      var WEATHER_POPUP_SECONDS = 30;
+
+      function fmt1(x) {
+        return (Math.round(x * 10) / 10).toString().replace(".", ",");
+      }
+
+      function renderWeatherPopup(data) {
+        var daily = data.daily;
+        var hourly = data.hourly;
+        if (!daily || !daily.time) {
+          return '<div class="moon-row">Keine Wetterdaten verf&uuml;gbar.</div>';
+        }
+
+        var codes = daily.weather_code || daily.weathercode || [];
+        var hCodes = (hourly && (hourly.weather_code || hourly.weathercode)) || [];
+        var slots = [
+          { label: "Morgens", hour: 8 },
+          { label: "Mittags", hour: 13 },
+          { label: "Abends", hour: 19 }
+        ];
+        var titles = ["Heute", "Morgen", "\u00dcbermorgen"];
+
+        var html = '<div class="wx-days">';
+        for (var i = 0; i < 3 && i < daily.time.length; i++) {
+          var dayStr = daily.time[i];
+          var p = dayStr.split("-");
+          var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+          var info = getWeatherInfo(codes[i], false);
+
+          var snow = daily.snowfall_sum ? daily.snowfall_sum[i] : 0;
+          var rain = daily.precipitation_sum ? daily.precipitation_sum[i] : 0;
+          var precip;
+          if (snow > 0) precip = "Schnee: " + fmt1(snow) + " cm";
+          else if (rain > 0) precip = "Niederschlag: " + fmt1(rain) + " mm";
+          else precip = "Kein Niederschlag";
+
+          var prob = daily.precipitation_probability_max ? daily.precipitation_probability_max[i] : null;
+          var wind = daily.wind_speed_10m_max ? Math.round(daily.wind_speed_10m_max[i]) : null;
+          var sun = (daily.sunrise && daily.sunset)
+            ? String(daily.sunrise[i]).substring(11, 16) + " &ndash; " + String(daily.sunset[i]).substring(11, 16)
+            : "";
+
+          var per = '<div class="weather-periods">';
+          for (var s = 0; s < slots.length; s++) {
+            var stamp = dayStr + "T" + pad2(slots[s].hour) + ":00";
+            var idx = -1;
+            if (hourly && hourly.time) {
+              for (var h = 0; h < hourly.time.length; h++) {
+                if (hourly.time[h] === stamp) { idx = h; break; }
+              }
+            }
+            var pInfo = idx >= 0 ? getWeatherInfo(hCodes[idx], false) : { icon: "&ndash;" };
+            var pTemp = idx >= 0 ? Math.round(hourly.temperature_2m[idx]) + "&deg;" : "--&deg;";
+            var pRain = (idx >= 0 && hourly.precipitation_probability)
+              ? "&#128167; " + hourly.precipitation_probability[idx] + " %" : "--";
+            per += '<div class="period-item">' +
+              '<div class="period-label">' + slots[s].label + '</div>' +
+              '<div class="period-icon">' + pInfo.icon + '</div>' +
+              '<div class="period-temp">' + pTemp + '</div>' +
+              '<div class="period-rain">' + pRain + '</div>' +
+              '</div>';
+          }
+          per += '</div>';
+
+          html += '<div class="wx-day">' +
+            '<div class="wx-title">' + titles[i] + '</div>' +
+            '<div class="wx-sub">' + WOCHENTAGE[d.getDay()] + ', ' + d.getDate() + '. ' + MONATE[d.getMonth()] + '</div>' +
+            '<div class="wx-icon">' + info.icon + '</div>' +
+            '<div class="wx-desc">' + info.text + '</div>' +
+            '<div class="wx-temps">' + Math.round(daily.temperature_2m_max[i]) + '&deg; <span>/ ' +
+              Math.round(daily.temperature_2m_min[i]) + '&deg;</span></div>' +
+            '<div class="wx-line">' + precip + '</div>' +
+            (prob !== null && prob !== undefined ? '<div class="wx-line">Regenrisiko: ' + prob + ' %</div>' : '') +
+            (wind !== null ? '<div class="wx-line">Wind bis ' + wind + ' km/h</div>' : '') +
+            (sun ? '<div class="wx-line">Sonne: ' + sun + '</div>' : '') +
+            per +
+            '</div>';
+        }
+        html += '</div>';
+        return html;
+      }
+
+      function updateWeatherCountdown() {
+        document.getElementById("weatherCountdown").innerHTML =
+          "Schlie\u00dft automatisch in " + weatherLeft + " s";
+      }
+
+      function closeWeather() {
+        if (weatherTimer) {
+          clearInterval(weatherTimer);
+          weatherTimer = null;
+        }
+        document.getElementById("weatherModal").style.display = "none";
+      }
+
+      function openWeather() {
+        document.getElementById("weatherModalTitle").innerHTML =
+          "Wetter " + escHtml(state.city) + " &ndash; n\u00e4chste 3 Tage";
+
+        var content;
+        if (!weatherData) {
+          content = '<div class="moon-row">Wetterdaten werden noch geladen ...</div>';
+        } else {
+          try {
+            content = renderWeatherPopup(weatherData);
+          } catch (e) {
+            content = '<div class="moon-row">Wetterdaten konnten nicht angezeigt werden.</div>';
+          }
+        }
+        document.getElementById("weatherDetails").innerHTML = content;
+        document.getElementById("weatherModal").style.display = "block";
+
+        weatherLeft = WEATHER_POPUP_SECONDS;
+        updateWeatherCountdown();
+        if (weatherTimer) clearInterval(weatherTimer);
+        weatherTimer = setInterval(function () {
+          weatherLeft--;
+          if (weatherLeft <= 0) {
+            closeWeather();
+          } else {
+            updateWeatherCountdown();
+          }
+        }, 1000);
+      }
+
       /* Wetter abrufen (XMLHttpRequest fuer altes Safari) */
       function fetchWeather() {
         var cityEl = document.getElementById("weatherCity");
@@ -2004,8 +2478,9 @@
 
         var url = "https://api.open-meteo.com/v1/forecast?latitude=" + state.lat +
           "&longitude=" + state.lon +
-          "&current_weather=true&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
-          "&hourly=temperature_2m,precipitation_probability,weather_code&forecast_days=1&timezone=auto";
+          "&current_weather=true&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max," +
+          "precipitation_sum,snowfall_sum,wind_speed_10m_max,sunrise,sunset" +
+          "&hourly=temperature_2m,precipitation_probability,weather_code&forecast_days=3&timezone=auto";
 
         var xhr = new XMLHttpRequest();
         xhr.open("GET", url, true);
@@ -2013,6 +2488,7 @@
           if (xhr.readyState === 4 && xhr.status === 200) {
             try {
               var data = JSON.parse(xhr.responseText);
+              weatherData = data;
               var cw = data.current_weather;
               var daily = data.daily;
               var info = getWeatherInfo(cw.weathercode, cw.is_day === 0);
@@ -2035,7 +2511,7 @@
 
               var now = new Date();
               document.getElementById("weatherUpdated").innerHTML =
-                "Stand " + pad2(now.getHours()) + ":" + pad2(now.getMinutes());
+                "Stand " + pad2(now.getHours()) + ":" + pad2(now.getMinutes()) + " &middot; 3 Tage &rsaquo;";
             } catch (e) {}
           }
         };
@@ -2125,6 +2601,16 @@
           renderEventsForSelected();
         };
 
+        /* Wetter-Popup */
+        document.getElementById("weatherCard").onclick = openWeather;
+        document.getElementById("btnCloseWeather").onclick = closeWeather;
+        document.getElementById("weatherModal").onclick = function (ev) {
+          if (ev.target === this) closeWeather();
+        };
+        document.getElementById("weatherModal").ontouchstart = function () {
+          if (weatherTimer) weatherLeft = WEATHER_POPUP_SECONDS;
+        };
+
         /* Mond-Popup */
         document.getElementById("moonBlock").onclick = openMoon;
         document.getElementById("btnCloseMoon").onclick = closeMoon;
@@ -2132,7 +2618,7 @@
           if (ev.target === this) closeMoon();
         };
         document.getElementById("moonModal").ontouchstart = function () {
-          if (moonTimer) moonLeft = 30;
+          if (moonTimer) moonLeft = MOON_POPUP_SECONDS;
         };
 
         /* Nacht-Dimmer */
